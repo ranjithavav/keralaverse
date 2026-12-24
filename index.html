@@ -26,6 +26,41 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk"}}</script>
+<!-- Fetches every file at once instead of one after another. List new js files here. -->
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin integrity="sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/engine/input.js">
+<link rel="modulepreload" href="js/engine/physics.js">
+<link rel="modulepreload" href="js/engine/sound.js">
+<link rel="modulepreload" href="js/engine/voice.js">
+<link rel="modulepreload" href="js/game/autojob.js">
+<link rel="modulepreload" href="js/engine/shapes.js">
+<link rel="modulepreload" href="js/player/character.js">
+<link rel="modulepreload" href="js/game/items.js">
+<link rel="modulepreload" href="js/world/roads.js">
+<link rel="modulepreload" href="js/game/map.js">
+<link rel="modulepreload" href="js/world/onam-ground.js">
+<link rel="modulepreload" href="js/world/village.js">
+<link rel="modulepreload" href="js/world/bounds.js">
+<link rel="modulepreload" href="js/game/missions.js">
+<link rel="modulepreload" href="js/lang/index.js">
+<link rel="modulepreload" href="js/lang/en.js">
+<link rel="modulepreload" href="js/lang/ml.js">
+<link rel="modulepreload" href="js/game/onam-view.js">
+<link rel="modulepreload" href="js/net/friends.js">
+<link rel="modulepreload" href="js/player/auto.js">
+<link rel="modulepreload" href="js/player/look.js">
+<link rel="modulepreload" href="js/net/room.js">
+<link rel="modulepreload" href="js/game/onam.js">
+<link rel="modulepreload" href="js/game/teashop.js">
+<link rel="modulepreload" href="js/game/teashop-view.js">
+<link rel="modulepreload" href="js/game/villagers.js">
+<link rel="modulepreload" href="js/storage.js">
+<link rel="modulepreload" href="js/world/sky.js">
+<link rel="modulepreload" href="js/world/traffic.js">
+<link rel="modulepreload" href="js/world/home.js">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/manjari@5.3.1/files/manjari-malayalam-400-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/manjari@5.3.1/files/manjari-malayalam-700-normal.woff2">
 </head>
 <body>
 <canvas id="game" data-label="ui.game"></canvas>
@@ -36,7 +71,7 @@
   <div id="sky" class="panel"></div>
   <button id="menu" class="panel" data-t="ui.menu"></button>
   <canvas id="map" data-label="ui.map"></canvas>
-  <div id="job" class="panel" hidden><div id="task"></div><div id="facts"><span id="far"></span><span id="time"></span><b id="fare"></b></div><div id="bar"><i></i></div></div>
+  <div id="job" class="panel" hidden><svg id="way" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 18-8-5-8 5z"/></svg><div id="task"></div><div id="facts"><span id="far"></span><span id="time"></span><b id="fare"></b></div><div id="bar"><i></i></div></div>
   <div id="toast" class="panel" role="status"></div>
   <div id="keys" class="panel"></div>
   <div id="pad" aria-hidden="true"><b data-arrow="up"><svg viewBox="0 0 24 24"><path d="M12 5l8 12H4z"/></svg></b><b data-arrow="left"><svg viewBox="0 0 24 24"><path d="M5 12l12-8v16z"/></svg></b><b data-arrow="right"><svg viewBox="0 0 24 24"><path d="M19 12L7 4v16z"/></svg></b><b data-arrow="down"><svg viewBox="0 0 24 24"><path d="M12 19L4 7h16z"/></svg></b></div>
@@ -65,7 +100,11 @@
     <div id="o-bar"><p><span id="o-name"></span></p><div><div id="o-flowers" role="group" data-label="onam.pick"></div><button id="o-place" data-t="onam.place"></button></div></div>
   </div>
   <button id="say" class="panel" hidden data-t="friend.chat"></button>
-  <div id="phrases" role="group" data-label="friend.chatLabel" hidden></div>
+  <div id="side"><ol id="board" class="panel" data-label="friend.scores" hidden></ol><div id="chat" role="log" data-label="friend.chatLabel"></div></div>
+  <div id="talkbox" hidden>
+    <form id="write"><input id="words-in" maxlength="80" autocomplete="off" enterkeyhint="send" data-label="friend.write" data-hint="friend.write"><button data-t="friend.send"></button></form>
+    <div id="phrases" role="group" data-label="friend.chatLabel"></div>
+  </div>
   <button id="act" hidden></button>
   <button id="horn" hidden data-t="ui.horn"></button>
   <button id="jump" data-t="ui.jump"></button>
@@ -83,6 +122,14 @@
   <p id="food-note"></p>
   <div id="foods"></div>
   <button id="food-no" data-t="home.close"></button>
+</section>
+
+<section id="mall" class="sheet" hidden aria-labelledby="mall-title">
+  <h2 id="mall-title"></h2>
+  <p><span data-t="mall.have"></span> <b id="mall-coins"></b></p>
+  <div id="goods" class="scroll"></div>
+  <p id="mall-note" role="status"></p>
+  <button id="mall-no" data-t="mall.leave"></button>
 </section>
 
 <section id="missions" class="sheet" hidden aria-labelledby="m-title">
@@ -144,12 +191,14 @@
     <p id="f-care" data-t="friend.care"></p>
   </div>
   <div id="f-in" hidden>
-    <p class="line"><span data-t="friend.codeIs"></span> <b id="f-room"></b> <button id="f-share" data-t="friend.share"></button></p>
+    <p class="line"><span data-t="friend.codeIs"></span> <b id="f-room"></b></p>
+    <label for="f-guest" data-t="friend.guest"></label><div class="row pair"><input id="f-guest" maxlength="24" autocomplete="off" spellcheck="false"><button id="f-share" data-t="friend.share"></button></div>
     <p id="f-count"></p>
     <ul id="f-list"></ul>
+    <form id="f-give" hidden><label for="f-give-name" id="f-give-label"></label><div class="row pair"><input id="f-give-name" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done"><button data-t="friend.give"></button></div></form>
     <div class="row"><button id="f-lock"></button><button id="f-mute"></button><button id="f-leave" data-t="friend.leave"></button></div>
   </div>
-  <button id="f-close" data-t="friend.close"></button>
+  <div id="f-foot" class="row"><button id="f-play"></button><button id="f-close" data-t="friend.close"></button></div>
 </section>
 
 <section id="look" hidden aria-labelledby="look-title">

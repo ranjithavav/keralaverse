@@ -19,6 +19,8 @@ export const ready = () => play([[1047, 0, .09, 'sine', .1], [1047, .13, .16, 's
 export const good = () => play([[659, 0, .08, 'sine', .11], [880, .07, .16, 'sine', .11]]);
 export const sad = () => play([[330, 0, .16, 'triangle', .11], [247, .15, .26, 'triangle', .11]]);
 export const pick = () => play([[880, 0, .07, 'sine', .12], [1175, .06, .12, 'sine', .12]]);
+export const message = () => play([[740, 0, .09, 'sine', .15], [1109, .1, .2, 'sine', .15]]);
+export const till = () => play([[1319, 0, .06, 'square', .04], [1760, .07, .22, 'sine', .12]]);
 export const cheer = () => play([[523, 0, .12, 'triangle', .12], [659, .11, .12, 'triangle', .12], [784, .22, .12, 'triangle', .12], [1047, .33, .4, 'triangle', .13]]);
 export const munch = () => play([[150, 0, .05, 'square', .06], [115, .06, .05, 'square', .06], [165, .13, .04, 'square', .05]]);
 export const sip = () => play([[520, 0, .06, 'sine', .07], [640, .07, .07, 'sine', .07], [430, .2, .09, 'sine', .08]]);

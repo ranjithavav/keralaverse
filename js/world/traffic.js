@@ -16,8 +16,11 @@ export function onLoop(s) {
   if ((s -= ARC) < WIDE) return { x: X1 - R - s, z: Z0, heading: -Math.PI / 2 };
   return arc(X0 + R, Z0 + R, -Math.PI / 2, s - WIDE);
 }
-// Bus stop, then school.
-const HALTS = [-14 - Z0 - R, LONG + 2 * ARC + WIDE + Z1 - R + 14];
+// Where buses stop, with the names in js/lang under stops: beside the shops, by the school and near each mall.
+export const HALTS = [['bus', -14 - Z0 - R], ['school', LONG + 2 * ARC + WIDE + Z1 - R + 14], ['kaders', 4.7], ['shoba', LONG + ARC + 40 - X0 - R], ['hilight', LONG + 2 * ARC + WIDE + Z1 - R + 79]].map(([name, s]) => ({ name, s }));
+const until = (b, h) => ((h.s - b.s) % LOOP + LOOP) % LOOP;
+// Seats inside, measured from the middle of the bus: to the left and to the front.
+const SEATS = [[1.25, .6], [-1.25, .6], [1.25, -1.2], [-1.25, -1.2], [1.25, -3], [-1.25, -3], [1.25, 2.4], [-1.25, -4.8]];
 
 // Where the whole bus would be, so it can plan round bends, where its long front swings wide.
 const WIDTH = 2.2, LENGTH = 6.6, VIEW = 36, SPOTS = [-1.35, 0, 1.35];
@@ -41,7 +44,8 @@ const touches = (s, shift, circles, gap) => blocks(s, circles, 0, gap).some(([, 
 // Where to steer: the easiest free way through everything ahead, worked out backwards from the far end. The grid is
 // sideways positions against distance ahead. The bus may also move sideways while it waits.
 const LEFT = -8, GRID = .25, COUNT = 65;
-// Which positions would brush a building or a post, worked out once for every metre of the road.
+// Which positions would brush a building or a post, for every metre of the road. Each metre is worked out when it is
+// first needed, so the game opens faster.
 function sides(solids) {
   const dots = [];
   for (const { min, max } of solids) {
@@ -50,18 +54,20 @@ function sides(solids) {
     if (nx > 40 || nz > 40) continue; // Fields and other large ground pieces.
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (!i || !j || i === nx || j === nz) dots.push([min.x + (max.x - min.x) * i / nx, min.z + (max.z - min.z) * j / nz, .1]);
   }
-  return Array.from({ length: Math.ceil(LOOP) }, (_, m) => {
+  const rows = [];
+  return m => {
+    if (rows[m]) return rows[m];
     const row = new Uint8Array(COUNT), p = onLoop(m), close = dots.filter(([x, z]) => Math.hypot(x - p.x, z - p.z) < 17);
     for (const [, lo, hi] of blocks(m, close, 0, .1)) for (let k = Math.max(0, Math.ceil((lo - LEFT) / GRID)); k < COUNT && LEFT + k * GRID < hi; k++) row[k] = 1;
-    return row;
-  });
+    return rows[m] = row;
+  };
 }
 function way(b, circles, brush) {
   const list = blocks(b.s, circles, VIEW, .15); if (!list.length) return 0;
   const rows = VIEW * 2 + 1, cost = [], next = [], shut = Array.from({ length: rows }, () => new Uint8Array(COUNT));
   for (const [d, lo, hi] of list) for (let k = Math.max(0, Math.ceil((lo - LEFT) / GRID)); k < COUNT && LEFT + k * GRID < hi; k++) shut[Math.round(d * 2)][k] = 1;
   for (let d = rows - 1; d >= 0; d--) {
-    const c = new Float64Array(COUNT), to = new Uint8Array(COUNT), rub = brush[Math.floor((b.s + d / 2) % LOOP)];
+    const c = new Float64Array(COUNT), to = new Uint8Array(COUNT), rub = brush(Math.floor((b.s + d / 2) % LOOP));
     for (let k = 0; k < COUNT; k++) { const x = LEFT + k * GRID; to[k] = k; c[k] = shut[d][k] ? Infinity : (Math.abs(x) + 4 * Math.max(0, x - 3, -6 - x)) * .1 + (b.plain ? 0 : rub[k] * 3) + (cost[d + 1]?.[k] ?? 0); }
     for (let k = 1; k < COUNT; k++) if (!shut[d][k] && c[k - 1] + 1 < c[k]) { c[k] = c[k - 1] + 1; to[k] = to[k - 1]; }
     for (let k = COUNT - 2; k >= 0; k--) if (!shut[d][k] && c[k + 1] + 1 < c[k]) { c[k] = c[k + 1] + 1; to[k] = to[k + 1]; }
@@ -84,7 +90,7 @@ function way(b, circles, brush) {
 
 export class Buses {
   constructor(scene, solids, build) {
-    this.brush = sides(solids);
+    this.brush = sides(solids); this.ready = 0;
     this.all = [0, 1].map(i => {
       const parts = new T.Group(), root = new T.Group();
       build(root, parts); root.add(bake(parts)); scene.add(root);
@@ -96,6 +102,7 @@ export class Buses {
   }
   // others: [{ x, z, heading, parked, walking }]. horn(x, z) sounds when someone is in the way.
   update(dt, others, horn) {
+    if (this.ready < LOOP) this.brush(this.ready++); // One more metre each time, so none of it is noticed.
     for (const b of this.all) {
       const at = onLoop(b.s), fx = Math.sin(at.heading), fz = Math.cos(at.heading);
       let stop = false, soft = false, goal = 0; const round = [], still = []; // What to steer round, and which of it never moves.
@@ -118,10 +125,10 @@ export class Buses {
       if (stop && !soft && still.length && b.back <= 0 && b.stuck > 3 && room(blocks(b.s, still, 2, .1), b.shift, 2) < 2) { b.back = 12; b.plain = true; b.stuck = 0; }
       const shift = b.shift + Math.sign(goal - b.shift) * Math.min(Math.abs(goal - b.shift), dt * 3.2);
       if (!touches(b.s, shift, still, .05)) b.shift = shift;
-      HALTS.forEach((h, i) => { const d = ((h - b.s) % LOOP + LOOP) % LOOP; if (d < .6 && b.last !== i) { b.halt = 5; b.last = i; } });
+      HALTS.forEach((h, i) => { if (b.last !== i && until(b, h) < .6) { b.halt = 7; b.last = i; } });
       if (b.halt > 0) { b.halt -= dt; b.speed = 0; }
       else {
-        const next = Math.min(...HALTS.filter((_, i) => i !== b.last).map(h => ((h - b.s) % LOOP + LOOP) % LOOP));
+        const next = this.next(b).d;
         // After honking for a while, the bus creeps on, and whoever is in the way is moved aside.
         const top = stop ? (soft && b.stuck > 5 ? 1 : 0) : Math.min(SPEED, Math.max(1.2, Math.sqrt(2 * 5 * next)));
         b.speed += Math.max(-28 * dt, Math.min(4 * dt, top - b.speed));
@@ -141,6 +148,19 @@ export class Buses {
       b.root.position.set(x, 0, z); b.root.rotation.y = p.heading;
       for (const q of b.boxes) { q.min.set(x + gx * q.along - 2.15, 0, z + gz * q.along - 2.15); q.max.set(x + gx * q.along + 2.15, 5.3, z + gz * q.along + 2.15); }
     }
+  }
+  // The stop the bus is at, if it is standing at one, and the one it goes to next.
+  at(b) { return b.halt > 0 ? HALTS[b.last].name : ''; }
+  next(b) { let best = null; HALTS.forEach((h, i) => { const d = until(b, h); if (i !== b.last && (!best || d < best.d)) best = { name: h.name, d }; }); return best; }
+  // The closest bus, and how far it is from its side.
+  nearest(x, z) {
+    let best = null;
+    for (const b of this.all) { const a = b.root.rotation.y, fx = Math.sin(a), fz = Math.cos(a), dx = x - b.x, dz = z - b.z, d = Math.hypot(Math.max(0, Math.abs(dx * fx + dz * fz) - 6.5), Math.max(0, Math.abs(dx * fz - dz * fx) - 2.15)); if (!best || d < best.d) best = { b, d }; }
+    return best;
+  }
+  seat(b, i) {
+    const [side, along] = SEATS[i % SEATS.length], a = b.root.rotation.y, fx = Math.sin(a), fz = Math.cos(a);
+    return { x: b.x + fx * along + fz * side, y: 1.02, z: b.z + fz * along - fx * side, heading: a };
   }
   // Moves towards where the room's host sees the buses, a little at a time when they are close.
   follow(places) {

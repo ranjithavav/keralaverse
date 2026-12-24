@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { bake, box, group } from '../engine/shapes.js';
+import { ITEMS } from '../game/items.js';
 
 const HAIR = 0x1c1614, GOLD = 0xe0a526, WHITE = 0xfafafa;
 
 export class Character {
-  constructor({ shirt = 0xd8a72c, skin = 0xb87a50, pants = 0x34404f, mundu = false, sari = 0, skirt = 0, hair = sari ? 'long' : 'short', face = sari ? 'none' : 'moustache', extra = 'none' } = {}) {
+  constructor({ shirt = 0xd8a72c, skin = 0xb87a50, pants = 0x34404f, mundu = false, sari = 0, skirt = 0, hair = sari ? 'long' : 'short', face = sari ? 'none' : 'moustache', extra = 'none', items = [] } = {}) {
     const robe = sari || skirt || (mundu && WHITE);
     this.root = new T.Group();
     const body = new T.Group();
@@ -30,7 +31,11 @@ export class Character {
       box(body, 0, .24, 0, 1.17, .16, .75, GOLD);
       for (const k of [-1, 1]) box(body, k * .25, .08, .08, .36, .16, .6, skin);
     }
+    // Things from the malls. What is in the hand is kept apart, so it can be put away.
+    const held = new T.Group();
+    for (const id of items) ITEMS[id].make(ITEMS[id].place === 'hand' ? held : body);
     this.root.add(bake(body));
+    if (held.children.length) { this.held = bake(held); this.root.add(this.held); }
     this.limbs = [];
     for (const k of [-1, 1]) {
       const arm = new T.Group();
@@ -51,7 +56,7 @@ export class Character {
   // Moves the hands while speaking.
   gesture(now) { this.limbs.filter(l => l.arm).forEach(({ m }, i) => { m.rotation.x = -.55 + Math.sin(now / 170 + i * 2) * .3; }); }
   hand() { return this.limbs.find(l => l.arm).m; }
-  sit() { for (const { m, arm } of this.limbs) m.rotation.x = arm ? -1.1 : -1.5; }
+  sit() { if (this.held) this.held.visible = false; for (const { m, arm } of this.limbs) m.rotation.x = arm ? -1.1 : -1.5; }
   limb(parts, x, y, side, arm = false) {
     const m = bake(parts);
     m.position.set(x, y, 0);
@@ -59,6 +64,7 @@ export class Character {
     this.limbs.push({ m, side, arm });
   }
   animate(speed, grounded, dt) {
+    if (this.held) this.held.visible = true;
     this.phase += speed * dt * 1.25;
     const target = grounded ? Math.min(1, speed / 11) * .95 : .7;
     this.swing += (target - this.swing) * Math.min(1, dt * 12);

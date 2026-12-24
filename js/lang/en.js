@@ -23,6 +23,7 @@ export default {
     extras: { none: 'None', glasses: 'Glasses', cap: 'Cap', thorthu: 'Thorthu' }
   },
   mission: {
+    nextTask: 'Next task: talk to {name}',
     help: 'Help ({n} coins)', notNow: 'Not now', bye: 'Goodbye', close: 'Close', drop: 'Give up this mission', done: 'Done', ask: 'Ask {name}', level: 'Level {n}',
     next: 'Level {level}. {n} more coins earned for level {next}.', step: '{title}: {have} of {need}', back: 'Done. Go back to {name}', goBack: 'Go back to {name}', already: 'Done already. Talk to {name} again', slow: 'Too slow. Ask {name} to try again',
     reward: '{text} Here are {n} coins.', locked: '{text} Come back at level {n}. I will have a job for you.'
@@ -45,14 +46,23 @@ export default {
     busy: 'A contest is going on. Join the next one', stopped: 'The contest has stopped', first: 'Copy the picture. Pick a flower, then tap the pookalam',
     flowers: { marigold: 'Marigold', mukkutti: 'Mukkutti (yellow)', chethi: 'Chethi (red)', thumba: 'Thumba (white)', kakka: 'Kakkapoovu (purple)', leaves: 'Green leaves' }
   },
+  bus: {
+    on: 'Get on the bus', off: 'Get off', next: 'Next stop: {stop}', here: 'Now at: {stop}', hint: 'Get off when the bus stops', keys: 'Drag to look around, E to get off when the bus stops'
+  },
+  mall: {
+    in: 'Go shopping', have: 'Your coins:', buy: '{n} coins', wear: 'Wear', off: 'Take off', leave: 'Leave the mall', pick: 'What would you like to buy?', bought: 'You bought: {item}. You are wearing it now.', short: 'You need {n} more coins', mine: 'From the malls',
+    items: { hat: 'Straw hat', sunglasses: 'Sunglasses', chain: 'Gold chain', bag: 'School bag', headphones: 'Headphones', balloon: 'Balloon', scarf: 'Scarf', stars: 'Star glasses', crown: 'Crown', garland: 'Flower garland', umbrella: 'Umbrella', wings: 'Butterfly wings' }
+  },
   friend: {
+    joinPlay: 'Join and play', rename: 'Name', giveFor: 'New name for {name}', give: 'Give name', guest: 'Name for the friend you invite (optional)', named: 'You are now called {name}', write: 'Write a message', send: 'Send', me: 'You', plain: 'Use words in your message. Links are not allowed', lv: 'Lv {n}', score: 'Level {level}, score {n}', scores: 'Scores',
     open: 'Friends', title: 'Play with friends', you: 'Your name', another: 'Another name', own: 'Or type your own. Friends will see it, so a nickname is best.', save: 'Use this name', make: 'Make a room', or: 'Or join with a code', code: 'Room code', join: 'Join', close: 'Close', codeIs: 'Room code', share: 'Send invite', leave: 'Leave the room', remove: 'Remove', chat: 'Chat', chatLabel: 'Messages',
-    care: 'Only share the code with people you know. Phones in a room connect directly, so their internet addresses can be visible to each other.',
+    care: 'Only share the code with people you know. Phones in a room connect directly, so their internet addresses can be visible to each other. Never send your phone number, address or passwords in a message.',
     name: '{colour} {animal}', invite: 'Join me in KeralaVerse. The room code is {code}', count: '{n} of {all} players', shut: 'Close to new people', unshut: 'Open to new people', mute: 'Turn messages off', unmute: 'Turn messages on',
-    came: '{name} joined', went: '{name} left', said: '{name}: {words}', wait: 'Wait a second before the next message',
+    came: '{name} joined', went: '{name} left', wait: 'Wait a second before the next message',
     colours: ['Red', 'Blue', 'Green', 'Yellow', 'White', 'Golden', 'Silver', 'Little'], animals: ['Elephant', 'Peacock', 'Tiger', 'Parrot', 'Squirrel', 'Kingfisher', 'Dolphin', 'Hornbill', 'Butterfly', 'Tortoise'],
     phrases: { hi: 'Hi!', come: 'Come here', follow: 'Follow me', wait: 'Wait for me', drive: "Let's drive", tea: "Let's have tea", pond: 'Meet at the pond', great: 'Well done!', thanks: 'Thank you', yes: 'Yes', no: 'No', bye: 'Bye!' },
     notes: {
+      gave: 'Everyone sees the new name now', called: 'Your friend chose this name for you. You can change it, then press Join.',
       named: 'Your name is saved', badName: 'Use letters or numbers for your name',
       making: 'Making a room', joining: 'Looking for the room', ready: 'Your room is ready. Share the code, then press Play. The room closes if you leave the game.', joined: 'You are in. Press Play to meet your friends.', short: 'The code has 6 letters and numbers', copied: 'Invite link copied', noCopy: 'Could not copy. Tell your friends the code instead.', left: 'You left the room',
       nobody: 'No room has that code. Check it, and make sure your friend still has the game open.', network: 'Could not connect. Check your internet connection and try again.', slow: 'This is taking too long. One of the networks may be blocking the connection. Try another Wi-Fi or mobile data.', browser: 'This browser cannot play with friends. Try an up-to-date Chrome or Safari.',

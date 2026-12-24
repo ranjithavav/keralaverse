@@ -102,4 +102,10 @@ export class Missions {
     if (m.kind === 'collect') return near(m.spots.filter((_, i) => !this.active.got.includes(i)).map(([sx, sz]) => ({ x: sx, z: sz })));
     return m.at ? { x: m.at[0], z: m.at[1] } : null;
   }
+  // With no mission: the closest person who has one the player can take now.
+  offer(x, z, where) {
+    let best = null;
+    for (const id of Object.keys(VILLAGERS)) if (this.mood(id) === 'offer') { const p = where(id), d = Math.hypot(p.x - x, p.z - z); if (!best || d < best.d) best = { id, d, x: p.x, z: p.z }; }
+    return best;
+  }
 }

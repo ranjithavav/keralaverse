@@ -7,12 +7,13 @@ import { AutoJob, PEOPLE } from './game/autojob.js';
 import { MiniMap } from './game/map.js';
 import { MISSIONS, Missions, VILLAGERS, levelOf, xpFor } from './game/missions.js';
 import { Onam } from './game/onam-view.js';
+import { ITEMS, SOLD, putOn } from './game/items.js';
 import { TeaShop } from './game/teashop.js';
 import { TeaShopView } from './game/teashop-view.js';
 import { Villagers } from './game/villagers.js';
 import { getLang, setLang, t } from './lang/index.js';
 import { Friends } from './net/friends.js';
-import { MODES, cleanCode } from './net/room.js';
+import { MODES, cleanCode, typedName } from './net/room.js';
 import { Auto } from './player/auto.js';
 import { Character } from './player/character.js';
 import { CHOICES, COLOR, SKIN, surprise, tidy, wear } from './player/look.js';
@@ -20,7 +21,7 @@ import { load, save, startOver } from './storage.js';
 import { Sky } from './world/sky.js';
 import { Buses } from './world/traffic.js';
 import { FOODS, Home, ROOM, doorOf } from './world/home.js';
-import { HOUSES, PLACES, SPAWN, buildVillage, bus, isWet } from './world/village.js';
+import { HOUSES, MALLS, PLACES, SPAWN, buildVillage, bus, isWet, mallDoor } from './world/village.js';
 
 const $ = id => document.getElementById(id), play = $('play'), canvas = $('game');
 // Where the character stands while you choose a look, and the order of the choices.
@@ -38,6 +39,8 @@ function start() {
   let scale = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
+  // On phones the shadows are drawn every second frame. They are half the work of a picture, and nobody can see the difference.
+  renderer.shadowMap.autoUpdate = !phone;
   renderer.shadowMap.type = phone ? T.PCFShadowMap : T.PCFSoftShadowMap;
 
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, 1, .2, 260);
@@ -54,7 +57,7 @@ function start() {
     const job = $('job').offsetHeight, said = $('toast').classList.contains('on') ? $('toast').offsetHeight : 0, most = Math.max(job, said);
     $('hud').style.setProperty('--job', `${job}px`); $('hud').style.setProperty('--j', `${most ? most + 2 : 0}px`);
   };
-  const sizes = new ResizeObserver(banner), marks = new MutationObserver(banner);
+  const sizes = new ResizeObserver(() => requestAnimationFrame(banner)), marks = new MutationObserver(banner);
   for (const id of ['job', 'toast']) { sizes.observe($(id)); marks.observe($(id), { attributes: true, attributeFilter: ['class', 'hidden'] }); }
   const input = new Input(canvas, $('pad'), $('jump')), map = new MiniMap($('map'));
 
@@ -143,7 +146,9 @@ function start() {
   // The closest thing the player can use. A waiting passenger comes before making tea,
   // and right at a door, going in comes before talking to someone who happens to stand there.
   function near() {
+    if (buying) return null;
     if (inside) return choosing ? null : home.near();
+    if (riding) return Math.abs(riding.speed) < .5 ? { id: 'off', label: 'bus.off' } : null;
     if (driving || !body.grounded) return null;
     const p = people.nearest(body.x, body.z), list = [];
     if (p) list.push({ id: 'person', d: p.d, v: p.v, label: 'ui.talk' });
@@ -151,6 +156,10 @@ function start() {
     if (job.state !== 'ride' && shopGap() < 4.2) list.push({ id: 'shop', d: shopGap(), label: 'ui.tea' });
     if (job.state !== 'ride' && onam.near(body.x, body.z) < 3) list.push({ id: 'onam', d: onam.near(body.x, body.z), label: 'onam.join' });
     if (job.state !== 'ride') for (const h of HOUSES) { const d = doorOf(h), gap = Math.hypot(body.x - d.x, body.z - d.z); if (gap < 2.7) list.push({ id: 'house', d: gap - 1.2, h, label: 'home.in' }); }
+    if (job.state !== 'ride') {
+      const b = buses.nearest(body.x, body.z); if (b.d < 2.8 && b.b.speed < .5) list.push({ id: 'bus', d: b.d, b: b.b, label: 'bus.on' });
+      MALLS.forEach((m, i) => { const d = mallDoor(m), gap = Math.hypot(body.x - d.x, body.z - d.z); if (gap < 4) list.push({ id: 'mall', d: gap, i, label: 'mall.in' }); });
+    }
     return list.sort((a, b) => a.d - b.d)[0] ?? null;
   }
 
@@ -184,6 +193,7 @@ function start() {
   $('foods').addEventListener('click', e => { if (e.target.dataset.food) closeFridge(e.target.dataset.food); });
   $('food-no').addEventListener('click', () => closeFridge());
   function indoors(dt, d, amount) {
+    aim = null; point();
     const w = home.walker; walk(d, home.meal ? 0 : amount, dt, w); hero.root.position.x += ROOM.x; hero.root.position.z += ROOM.z;
     const id = home.meal?.id, what = home.update(dt);
     if (what === 'bite') FOODS[id].drink ? sound.sip() : sound.munch();
@@ -193,6 +203,64 @@ function start() {
     to.set(from.x + Math.sin(yaw) * Math.cos(pitch) * reach, from.y + Math.sin(pitch) * reach, from.z + Math.cos(yaw) * Math.cos(pitch) * reach);
     camera.position.copy(to); camera.lookAt(from); hero.root.visible = true;
   }
+
+  // Riding in a bus. The player sits on a seat, and the view stays inside.
+  let riding = null, facing = 0;
+  const settled = () => { const s = buses.seat(riding, friends.room.on ? friends.room.id : 0); Object.assign(body, { x: riding.x, y: 0, z: riding.z, vy: 0, grounded: true }); hero.root.position.set(s.x, s.y, s.z); hero.root.rotation.y = heading = s.heading; hero.root.visible = !model; return s; };
+  function getOn(b) {
+    riding = b; if (b.halt > 0) b.halt = Math.max(b.halt, 1.5); sound.board(); speed = 0; input.usedJump(); $('jump').hidden = true;
+    hero.root.scale.setScalar(.8); hero.sit(); facing = settled().heading; yaw = facing + Math.PI; pitch = .3; toast(t('bus.hint')); showKeys();
+  }
+  function getOff() {
+    // The door is on the left. Buses move people they touch to the closest free side.
+    const a = riding.root.rotation.y, spot = new Walker(solids, riding.x + Math.cos(a) * 1.5, riding.z - Math.sin(a) * 1.5);
+    buses.nudge(spot); if (spot.hits(spot.x, spot.y, spot.z).length) return toast(t('ui.noRoom'));
+    Object.assign(body, { x: spot.x, y: spot.y, z: spot.z, vy: 0, grounded: true }); viewY = body.y; riding = null; shown = 3; speed = 0; pitch = .28;
+    hero.root.scale.setScalar(1); input.usedJump(); $('jump').hidden = false; sound.door(); showKeys();
+  }
+  function aboard() {
+    aim = null; point();
+    const s = settled(), a = s.heading, gx = Math.sin(a), gz = Math.cos(a), reach = 3.9;
+    yaw += Math.atan2(Math.sin(a - facing), Math.cos(a - facing)); facing = a; pitch = T.MathUtils.clamp(pitch, -.1, .6);
+    from.set(s.x, 3.55, s.z);
+    const x = s.x + Math.sin(yaw) * Math.cos(pitch) * reach - riding.x, z = s.z + Math.cos(yaw) * Math.cos(pitch) * reach - riding.z;
+    const side = T.MathUtils.clamp(x * gz - z * gx, -1.75, 1.75), along = T.MathUtils.clamp(x * gx + z * gz, -6.1, 5.6);
+    camera.position.set(riding.x + gx * along + gz * side, T.MathUtils.clamp(3.55 + Math.sin(pitch) * reach, 2.9, 4.35), riding.z + gz * along - gx * side); camera.lookAt(from);
+  }
+
+  // Buying and wearing things at a mall.
+  let buying = null;
+  const wearing = () => data.look.items;
+  function redress() {
+    const old = hero.root, next = new Character(wear(data.look));
+    old.parent.add(next.root); next.root.position.copy(old.position); next.root.rotation.copy(old.rotation); next.root.scale.copy(old.scale);
+    hero.remove(); hero = next; if (driving || riding) hero.sit();
+    keep(); friends.room.changedLook();
+  }
+  const goodsButton = (id, note) => {
+    const b = document.createElement('button'), icon = document.createElement('i'), what = document.createElement('span'), price = document.createElement('b');
+    icon.textContent = ITEMS[id].icon; what.textContent = t(`mall.items.${id}`); price.textContent = note; b.dataset.item = id; b.append(icon, what, price); return b;
+  };
+  function goods(note = t('mall.pick')) {
+    $('mall-title').textContent = t(`stops.${['kaders', 'shoba', 'hilight'][buying.i]}`); $('mall-coins').textContent = data.coins.toLocaleString('en-IN'); $('mall-note').textContent = note;
+    $('goods').replaceChildren(...SOLD[buying.i].map(id => {
+      const own = data.owned.includes(id), on = wearing().includes(id), b = goodsButton(id, own ? t(on ? 'mall.off' : 'mall.wear') : t('mall.buy', { n: ITEMS[id].price }));
+      b.className = own ? 'own' : ITEMS[id].price > data.coins ? 'dear' : ''; return b;
+    }));
+  }
+  function goShopping(i) { buying = { i }; pause(true); sound.door(); goods(); $('mall').hidden = false; $('goods').scrollTop = 0; $('goods').firstElementChild.focus({ preventScroll: true }); }
+  function endShopping() { if (!buying) return; buying = null; $('mall').hidden = true; pause(false); input.actions.clear(); }
+  $('goods').addEventListener('click', e => {
+    const id = e.target.closest('button')?.dataset.item; if (!id || !buying) return;
+    const { price } = ITEMS[id], item = t(`mall.items.${id}`); let note;
+    if (!data.owned.includes(id)) {
+      if (price > data.coins) { sound.sad(); return goods(t('mall.short', { n: price - data.coins })); }
+      data.coins -= price; data.owned.push(id); sound.till(); note = t('mall.bought', { item }); showCoins();
+    } else sound.tap();
+    data.look = { ...data.look, items: putOn(wearing(), id) }; redress(); goods(note);
+    $('goods').querySelector(`[data-item=${id}]`).focus({ preventScroll: true });
+  });
+  $('mall-no').addEventListener('click', endShopping);
 
   let talking = null, offer = null;
   const pause = on => { input.enabled = !on; if (on) { input.reset(); input.usedJump(); speed = 0; } };
@@ -236,16 +304,16 @@ function start() {
     $('m-drop').hidden = !missions.active; $('missions').hidden = false; $('m-close').focus({ preventScroll: true });
   }
   function hideMissions() { $('missions').hidden = true; pause(false); input.actions.clear(); }
-  $('level').addEventListener('click', () => { $('level').blur(); if (playing && !working && !crafting && !talking && !choosing) showMissions(); });
+  $('level').addEventListener('click', () => { $('level').blur(); if (playing && !working && !crafting && !talking && !choosing && !buying) showMissions(); });
   $('m-close').addEventListener('click', hideMissions);
   $('m-drop').addEventListener('click', () => { missions.drop(); hideMissions(); });
-  addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (talking) endTalk(false); else if (choosing) closeFridge(); else if (!$('missions').hidden) hideMissions(); });
+  addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (talking) endTalk(false); else if (choosing) closeFridge(); else if (buying) endShopping(); else if (!$('missions').hidden) hideMissions(); });
   const showSound = () => { $('mute').textContent = t(data.sound ? 'ui.soundOn' : 'ui.soundOff'); sound.mute(!data.sound); setVoices(data.sound); };
   $('mute').addEventListener('click', () => { data.sound = !data.sound; showSound(); keep(); $('mute').blur(); });
   showSound();
 
   // Words that depend on what is going on. The rest are filled in by setLang.
-  const showKeys = () => { $('keys').textContent = t(driving ? 'ui.keysDrive' : 'ui.keysWalk'); };
+  const showKeys = () => { $('keys').textContent = t(driving ? 'ui.keysDrive' : riding ? 'bus.keys' : 'ui.keysWalk'); };
   function words() {
     showKeys(); showSound();
     $('message').textContent = t('ui.intro');
@@ -258,7 +326,7 @@ function start() {
 
   // The menu always shows a sunny morning. The real time and weather come back when you play.
   function openMenu() {
-    if (working || crafting || talking || choosing || !$('missions').hidden) return;
+    if (working || crafting || talking || choosing || buying || !$('missions').hidden) return;
     if (driving && Math.abs(auto.speed) > 2) return toast(t('ui.stopMenu'));
     auto.speed = 0; playing = false; pause(true); $('hud').hidden = true; $('start').hidden = false; friends.menu(false);
     home.stop(); sunny();
@@ -275,7 +343,7 @@ function start() {
   function tryOn(look) {
     trying = look; model?.remove();
     model = new Character(wear(look)); model.root.position.set(MIRROR.x, 0, MIRROR.z); scene.add(model.root);
-    for (const b of $('rows').querySelectorAll('button')) b.setAttribute('aria-pressed', String(look[b.dataset.part]) === b.dataset.value);
+    for (const b of $('rows').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.own ? look.items.includes(b.dataset.own) : String(look[b.dataset.part]) === b.dataset.value);
   }
   function openLook() {
     const names = { hair: 'hairs', face: 'faces', clothes: 'outfits', extra: 'extras' };
@@ -293,6 +361,11 @@ function start() {
       row.append(title, list);
       return row;
     }));
+    if (data.owned.length) { // Things bought at the malls can be put on and taken off here too.
+      const row = document.createElement('div'), title = document.createElement('h3'), list = document.createElement('div'); title.textContent = t('mall.mine'); list.className = 'picks';
+      list.append(...data.owned.map(id => { const b = document.createElement('button'); b.dataset.own = id; b.textContent = `${ITEMS[id].icon} ${t(`mall.items.${id}`)}`; b.addEventListener('click', () => tryOn({ ...trying, items: putOn(trying.items, id) })); return b; }));
+      row.append(title, list); $('rows').prepend(row);
+    }
     $('start').hidden = true; $('look').hidden = false; $('rows').scrollTop = 0; turn = 0;
     for (const b of buses.all) b.root.visible = false;
     auto.root.visible = false; tryOn({ ...data.look });
@@ -301,15 +374,11 @@ function start() {
     data.look = tidy(trying); model.remove(); model = null;
     for (const b of buses.all) b.root.visible = true;
     auto.root.visible = true; $('look').hidden = true; $('start').hidden = false;
-    const old = hero.root;
-    const next = new Character(wear(data.look));
-    old.parent.add(next.root); next.root.position.copy(old.position); next.root.rotation.copy(old.rotation); next.root.scale.copy(old.scale);
-    hero.remove(); hero = next; if (driving) hero.sit();
-    keep(); friends.room.changedLook();
+    redress();
   }
   $('dress').addEventListener('click', openLook);
   $('look-done').addEventListener('click', closeLook);
-  $('look-random').addEventListener('click', () => tryOn(surprise()));
+  $('look-random').addEventListener('click', () => tryOn({ ...surprise(), items: trying.items }));
 
   // Frames the view so the scene sits clear of the card on top of it.
   function menuView(dt, time) {
@@ -329,8 +398,8 @@ function start() {
 
   let onam, sent = -1;
   const friends = new Friends({
-    scene, data, keep, toast, sound, say,
-    state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : [body.x, body.y, body.z, inside ? Math.PI / 2 * inside[2] : heading, playing && !inside ? speed : 0, working || crafting ? MODES.work : playing ? MODES.walk : MODES.menu],
+    scene, data, keep, toast, sound, say, play: () => { $('friends').hidden = true; closeMenu(); }, aboard: () => !!riding, seat: (x, z, id) => buses.seat(buses.nearest(x, z).b, id),
+    state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : riding ? [riding.x, 1, riding.z, riding.root.rotation.y, 0, MODES.ride] : [body.x, body.y, body.z, inside ? Math.PI / 2 * inside[2] : heading, playing && !inside ? speed : 0, working || crafting ? MODES.work : playing ? MODES.walk : MODES.menu],
     world: () => { const { hour, wet, raining, left } = away ?? sky; return { hour, wet, raining, left, buses: buses.all.map(b => b.s) }; },
     onam: () => onam, contest: all => { const c = onam.contest; if (!all && c.version === sent) return; sent = c.version; return c.pack(); },
     setWorld: ({ hour, wet, raining, left, buses: at }) => {
@@ -352,6 +421,7 @@ function start() {
   const nearAuto = () => !driving && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
   function use() {
     if (inside) { const n = near()?.id; if (n === 'fridge') openFridge(); else if (n === 'out') goOut(); return; }
+    if (riding) { if (near()) getOff(); return; }
     if (driving) {
       if (Math.abs(auto.speed) > 2) return toast(t('ui.stopOut'));
       auto.park();
@@ -365,6 +435,8 @@ function start() {
     else if (near()?.id === 'shop') return startShift();
     else if (near()?.id === 'onam') return onam.join();
     else if (near()?.id === 'house') return goIn(near().h);
+    else if (near()?.id === 'bus') return getOn(near().b);
+    else if (near()?.id === 'mall') return goShopping(near().i);
     else if (near()?.id === 'auto') {
       driving = true; auto.unpark(); job.start();
       auto.shell.add(hero.root);
@@ -376,15 +448,35 @@ function start() {
     showKeys();
   }
 
+  // The arrow beside the task. It turns with the view, so up always means straight ahead.
+  let aim = null;
+  function point() {
+    $('way').classList.toggle('on', !!aim); if (!aim) return;
+    const x = aim.x - body.x, z = aim.z - body.z, ahead = -x * Math.sin(yaw) - z * Math.cos(yaw), right = x * Math.cos(yaw) - z * Math.sin(yaw);
+    $('way').style.transform = `rotate(${Math.atan2(right, ahead).toFixed(2)}rad)`;
+  }
+  // In the auto the arrow follows the road: towards the next corner, and then the stop itself.
+  const alongRoad = () => job.path?.points.find((p, i) => i && Math.hypot(p[0] - auto.x, p[1] - auto.z) > 9) ?? [job.stop.x, job.stop.z];
+
   function hud() {
-    const at = driving ? auto : { x: body.x, z: body.z, heading }, on = job.state !== 'off';
-    const goal = missions.target(at.x, at.z, people.where);
+    const at = driving ? auto : { x: body.x, z: body.z, heading }, on = job.state !== 'off', unseen = PLACES.filter(p => !found.has(p)).sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
+    const goal = missions.target(at.x, at.z, people.where) ?? (missions.mission?.event === 'trip' && !driving ? auto : missions.mission?.event === 'places' ? unseen : null) ?? null;
     map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop, goal, friends.where());
     $('sky').textContent = away ? Object.assign(Object.create(sky), away).label : sky.label;
     $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : near());
     $('act').textContent = driving ? t('ui.out') : near() ? t(near().label) : '';
-    const m = missions.mission, mine = m && !(driving && on) && job.state !== 'ride';
-    $('job').hidden = !on && !mine;
+    if (riding) {
+      aim = null; const here = buses.at(riding), next = buses.next(riding); $('job').hidden = false; $('job').classList.remove('late'); $('time').hidden = $('fare').hidden = $('bar').hidden = true;
+      $('task').textContent = t(here ? 'bus.here' : 'bus.next', { stop: t(`stops.${here || next.name}`) }); $('far').textContent = here ? '' : t('ui.metres', { n: Math.round(next.d) });
+      return;
+    }
+    const m = missions.mission, mine = m && !(driving && on) && job.state !== 'ride', next = on || m || inside ? null : missions.offer(at.x, at.z, people.where);
+    aim = inside ? null : mine || next ? goal ?? next : on && driving ? (([x, z]) => ({ x, z }))(alongRoad()) : on ? auto : null;
+    $('job').hidden = !on && !mine && !next;
+    if (next) { // No mission yet, so show the way to someone who has one.
+      $('job').classList.remove('late'); $('task').textContent = t('mission.nextTask', { name: name(next.id) }); $('far').textContent = t('ui.metres', { n: Math.round(next.d) });
+      $('time').hidden = $('fare').hidden = $('bar').hidden = true; return;
+    }
     if (driving) $('speed').firstElementChild.textContent = Math.round(Math.abs(auto.speed) * 2.5);
     if (mine) {
       $('job').classList.toggle('late', !!m.seconds && !missions.ready && missions.active.time < 10);
@@ -441,17 +533,18 @@ function start() {
   function world(dt) {
     const seen = working ? { x: -4, z: -4 } : model ? MIRROR : inside && playing ? ROOM : away ? { x: 0, z: -4 } : body;
     sky.update(away ? 0 : dt, seen.x, seen.z);
-    const others = working ? [] : [{ x: body.x, z: body.z, walking: !driving }];
+    const others = working || riding ? [] : [{ x: body.x, z: body.z, walking: !driving }];
     if (!driving) others.push({ x: auto.x, z: auto.z, heading: auto.heading, parked: true });
-    others.push(...friends.where());
+    others.push(...friends.where().filter(f => !f.riding));
     // With friends around, the village keeps going while the menu is open.
     buses.update(playing || friends.room.on ? dt : 0, others, (x, z) => sound.farHorn(1 - Math.hypot(x - body.x, z - body.z) / 60));
-    if (!driving) buses.nudge(body);
+    if (!driving && !riding) buses.nudge(body);
     people.update(dt, body.x, body.z, talking, speaking());
-    for (const v of people.all) { v.body.root.visible = !model; if (!playing) v.mark.visible = false; }
-    friends.update(dt, inside && playing ? { x: ROOM.x + home.walker.x, z: ROOM.z + home.walker.z, top: home.walker.y + 4.2 } : { x: body.x, z: body.z, top: driving ? 5.4 : body.y + 4.2 });
+    // People too far away to make out are not drawn.
+    for (const v of people.all) { const p = v.body.root.position; v.body.root.visible = !model && Math.hypot(p.x - seen.x, p.z - seen.z) < 85; if (!playing) v.mark.visible = false; }
+    friends.update(dt, inside && playing ? { x: ROOM.x + home.walker.x, z: ROOM.z + home.walker.z, top: home.walker.y + 4.2 } : { x: body.x, z: body.z, top: driving ? 5.4 : riding ? 4.1 : body.y + 4.2 });
     onam.update(dt, sky.night);
-    sound.ambience({ wet: sky.wet, night: sky.night, speed: auto.speed, driving: driving && playing });
+    sound.ambience({ wet: sky.wet, night: sky.night, speed: riding ? riding.speed : auto.speed, driving: (driving || !!riding) && playing });
   }
 
   function update(dt, time) {
@@ -469,7 +562,8 @@ function start() {
     }
     if (!playing) {
       hero.root.visible = !model;
-      if (!driving) { hero.root.position.set(body.x, body.y, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt); }
+      if (riding) facing = settled().heading;
+      else if (!driving) { hero.root.position.set(body.x, body.y, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt); }
       return menuView(dt, time);
     }
     const look = input.look(), d = input.direction(), amount = playing ? Math.min(1, Math.hypot(d.x, d.y)) : 0;
@@ -481,6 +575,7 @@ function start() {
 
     if (playing && input.take('use')) use();
     if (inside) { if (!talking) missions.update(dt, body.x, body.z); indoors(dt, d, amount); if (time - hudAt > .1) { hudAt = time; hud(); } return; }
+    if (riding) { aboard(); if (!talking) missions.update(dt, body.x, body.z); if (time - hudAt > .1) { hudAt = time; hud(); } return; }
     if (input.take('horn') && driving) sound.horn();
     if (driving) {
       auto.drive(input.drive(), dt);
@@ -497,6 +592,7 @@ function start() {
     to.set(from.x + Math.sin(yaw) * Math.cos(pitch) * reach, Math.max(.5, from.y + Math.sin(pitch) * reach), from.z + Math.cos(yaw) * Math.cos(pitch) * reach);
     const clear = Math.max(1.2, clearPath(solids, from, to) * reach);
     shown = clear < shown ? clear : shown + (clear - shown) * Math.min(1, dt * 5);
+    point();
     camera.position.copy(from).lerp(to, shown / reach);
     camera.lookAt(from);
     hero.root.visible = driving || shown > 1.6;
@@ -542,11 +638,17 @@ function start() {
   // Loading the page again gives a completely new game.
   $('bye-back').addEventListener('click', () => location.reload());
 
-  let last = 0;
+  let last = 0, count = 0, missed = 0;
   renderer.setAnimationLoop(ms => {
     const raw = (ms - last) / 1000; last = ms;
     if (gone) return;
-    update(Math.min(.05, Math.max(0, raw)), ms / 1000);
+    count++;
+    // Behind the menu a phone draws half as often, to save battery.
+    if (phone && !playing && !model && count % 2) { missed = raw; return; }
+    update(Math.min(.05, Math.max(0, raw + missed)), ms / 1000); missed = 0;
+    // The haze hides everything past its far end, so there is no need to draw it.
+    const far = inside ? 260 : sky.scene.fog.far + 4; if (Math.abs(camera.far - far) > 1) { camera.far = far; camera.updateProjectionMatrix(); }
+    if (phone && (count % 2 || !playing)) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     if (playing) tune(raw);
   });
@@ -554,7 +656,7 @@ function start() {
 
   openMenu(); play.hidden = $('dress').hidden = $('friends-open').hidden = $('options').hidden = false;
   const invited = cleanCode(new URLSearchParams(location.search).get('room'));
-  if (invited) { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); $('f-code').value = invited; openFriends(); }
+  if (invited) { const u = new URL(location.href), name = new URLSearchParams(u.hash.slice(1)).get('name'); u.searchParams.delete('room'); u.hash = ''; history.replaceState(null, '', u); $('f-code').value = invited; const called = typedName(name); if (called) { $('f-own').value = called; friends.note = 'called'; } openFriends(); }
   play.addEventListener('click', closeMenu);
   $('act').addEventListener('click', () => { input.actions.add('use'); $('act').blur(); });
   $('horn').addEventListener('pointerdown', e => { e.preventDefault(); sound.unlock(); input.actions.add('horn'); $('horn').classList.add('down'); });
@@ -566,7 +668,7 @@ function start() {
     document.addEventListener('fullscreenchange', words);
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { friends, onam, home, indoors: () => inside, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { friends, onam, home, indoors: () => inside, riding: () => riding, buying: () => buying, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
 // The village signs are painted once, so the Malayalam font has to be here first. Slow connections go ahead without it.

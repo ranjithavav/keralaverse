@@ -30,10 +30,12 @@ const TOWNS = [
   [47.6, 13, -1, 'പറന്നൂർ', 'Parannur'], [47.6, -69, 1, 'അരിയന്നൂർ', 'Ariyannur'], [6.7, 27, 1, 'ചാവക്കാട്', 'Chavakkad'], [20, -91.6, 'east', 'പാവറട്ടി', 'Pavaratty'], [22, 52.2, 'west', 'കാഞ്ഞാണി', 'Kanjani']
 ];
 export const SHOPS = [[-10.5, -4], [-10.5, -52], [10.5, -51], [24.6, -31.3], [34.2, -31.3], [43.8, -31.3]];
-// Malls, seen from outside only: x, z, direction they face, wall colour, trim colour, and their names.
+// Malls: x, z, direction they face, wall colour, trim colour, and their names.
 export const MALLS = [
   [-17, -100.5, 1, 0xf3ead8, 0xc42a4a, 'കാദേഴ്സ് മാൾ', 'Kaders Mall'], [69, 48.5, -1, 0xe6eef2, 0x2c5f9e, 'ശോഭ മാൾ', 'Shoba Mall'], [69, -98.5, -1, 0xf6f1e4, 0xe0752a, 'ഹൈലൈറ്റ് മാൾ', 'Hi Light Mall']
 ];
+// Where people stand to go shopping.
+export const mallDoor = ([x, z, face]) => ({ x: x + face * 7.6, z });
 const WET = [...PADDIES, POND];
 export const isWet = (x, z) => WET.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2);
 
@@ -276,9 +278,21 @@ export function wheel(p, x, y, z, r, w = .35) {
 }
 export function bus(scene, p) {
   const g = group(p);
-  solid(box(g, 0, 2, 0, 4.3, 2.2, 13, 0xc8402a)); solid(box(g, 0, 3.9, 0, 4.24, 1.7, 12.9, 0x23404a)); solid(box(g, 0, 5, 0, 4.4, .7, 13.1, C.cream)); box(g, 0, 2.65, 0, 4.36, .3, 13.06, 0xf5bd1f);
-  for (const k of [-1, 1]) for (let i = 0; i < 8; i++) box(g, k * 2.1, 3.9, -5.9 + i * 1.68, .12, 1.75, .24, C.cream);
-  for (const k of [-2.02, 0, 2.02]) box(g, k, 3.9, 6.44, .18, 1.7, .1, C.cream);
+  // Open windows, so people can look in and out.
+  const RED = 0xc8402a, YELLOW = 0xf5bd1f, POLE = 0xe8c23a, SEAT = 0x2c5f9e;
+  box(g, 0, 1, 0, 4.2, .2, 12.9, 0x4a4f52); box(g, 0, 5, 0, 4.4, .7, 13.1, C.cream);
+  for (const k of [-1, 1]) {
+    box(g, k * 2.08, 2, 0, .14, 2.2, 13, RED); box(g, k * 2.1, 2.65, 0, .16, .3, 13.06, YELLOW); box(g, 0, 2, k * 6.43, 4.3, 2.2, .14, RED); box(g, 0, 2.65, k * 6.45, 4.36, .3, .16, YELLOW);
+    for (let i = 0; i < 8; i++) box(g, k * 2.1, 3.9, -5.9 + i * 1.68, .12, 1.75, .24, C.cream);
+    box(g, k * 2.1, 3.85, 0, .05, .06, 12.6, POLE); box(g, k * .5, 4.45, -.6, .06, .06, 10.6, POLE);
+    // Seats in two rows, facing forward.
+    for (let z = -4.8; z < 3; z += 1.8) { box(g, k * 1.25, 1.75, z, 1.45, .2, .95, SEAT); box(g, k * 1.25, 2.1, z - .5, 1.45, .75, .14, SEAT); box(g, k * 1.25, 1.4, z, 1.1, .6, .12, 0x33383d); box(g, k * 1.25, 2.52, z - .5, 1.45, .08, .18, POLE); }
+  }
+  for (const k of [-2.02, 0, 2.02]) for (const j of [6.44, -6.44]) box(g, k, 3.9, j, .18, 1.7, .1, C.cream);
+  // The driver, and two people who are always on their way somewhere.
+  const person = (x, z, shirt, hair) => { box(g, x, 2.4, z, .85, .9, .5, shirt); box(g, x, 3.2, z, .62, .62, .62, 0x8f5a38); box(g, x, 3.5, z - .04, .68, .2, .7, hair); box(g, x, 2, z + .4, .8, .3, .8, 0x34404f); };
+  person(-1.2, 4.6, 0xb58a4a, 0x1c1614); person(1.25, 2.3 - 1.7 - 5.4, 0x8d3fa8, 0x1c1614); person(-1.25, 2.4, 0x3a8f5a, 0xd8d4cc);
+  box(g, -1.2, 1.6, 4.6, 1.2, .9, .9, 0x33383d); cyl(g, -1.2, 2.75, 5.45, .5, .08, 0x23282c, .5, 14).rotation.x = 1.1; box(g, 0, 2.6, 6.1, 4, .5, .6, 0x33383d);
   sign(scene, g, ['KSRTC'], 0, 5, 6.58, 3.6, .62, '#14213d', '#ffd15c');
   for (const k of [-1.5, 1.5]) cyl(g, k, 1.7, 6.5, .3, .12, 0xfff3c4).rotation.x = PI / 2;
   box(g, 0, 1.05, 6.5, 4.3, .4, .3, 0x33383d); box(g, 0, 1.9, 6.52, 1.8, .5, .06, 0x33383d);
@@ -374,6 +388,12 @@ export function buildVillage(scene, phone) {
     const g = group(p, x, 0, z, { 1: 0, '-1': PI, east: -L, west: L }[way]);
     for (const k of [-1.35, 1.35]) solid(cyl(g, k, 2.4, -.12, .09, 4.8, 0x9aa3a0, .09, 7), 'post');
     box(g, 0, 4.1, 0, 3.6, 1.6, .1, 0xfffdf6); sign(scene, g, [ml, en], 0, 4.1, .06, 3.4, 1.4, '#0f6b3c', '#fffdf6');
+  }
+
+  // Bus stop signs near the malls: x, z and which way the sign faces.
+  for (const [x, z, way] of [[6.6, -87.2, 0], [44.5, 38.9, -L], [47, -81.5, PI]]) {
+    const g = group(p, x, 0, z, way); solid(cyl(g, 0, 1.7, -.1, .09, 3.4, 0x9aa3a0, .09, 7), 'post');
+    box(g, 0, 3.1, 0, 1.9, 1.1, .1, 0xc8402a); sign(scene, g, ['ബസ് സ്റ്റോപ്പ്', 'Bus stop'], 0, 3.1, .06, 1.75, .98, '#c8402a', '#fffdf6');
   }
 
   { // The name of the festival, on a board by the junction.

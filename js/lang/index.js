@@ -24,5 +24,6 @@ export function setLang(l) {
   document.documentElement.lang = lang;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
   for (const e of document.querySelectorAll('[data-label]')) e.setAttribute('aria-label', t(e.dataset.label));
+  for (const e of document.querySelectorAll('[data-hint]')) e.placeholder = t(e.dataset.hint);
   for (const f of listeners) f();
 }

@@ -20,7 +20,7 @@ export class Input {
     document.addEventListener('touchmove', e => { if (!e.target.closest?.('.scroll')) e.preventDefault(); }, { passive: false });
 
     addEventListener('keydown', e => {
-      if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!this.enabled || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
       if (KEYS[e.code] || e.code === 'Space') { e.preventDefault(); this.setTouch(false); }
       if (e.code === 'Space' && !e.repeat) this.pressJump();
       if (e.code === 'KeyE' && !e.repeat) this.actions.add('use');
