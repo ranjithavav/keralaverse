@@ -23,7 +23,7 @@ function card(text, bg, fg, height) {
 const scrap = s => { if (s) { s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); } };
 
 export class Friends {
-  // host: { scene, data, keep(), toast(text), state(), world(), setWorld(w), contest(all), onam(), sound }
+  // host: { scene, data, keep(), toast(text), state(), world(), setWorld(w), contest(all), onam(), sound, say(text, who) }
   constructor(host) {
     this.host = host; this.shown = new Map(); this.mine = null;
     this.room = new Room({ me: () => ({ name: host.data.friend, look: host.data.look }), state: host.state, world: host.world, contest: host.contest }, (type, d) => this.event(type, d));
@@ -51,6 +51,7 @@ export class Friends {
   say(id) {
     this.menu(false);
     if (!this.room.say(id)) return this.host.toast(t('friend.wait'));
+    this.host.say(t(`friend.phrases.${id}`), nameOf({ name: this.host.data.friend, no: this.room.no ?? 1 }));
     scrap(this.mine?.card); this.mine = { id, t: HOLD, card: card(t(`friend.phrases.${id}`), '#fffdf6', '#1d2b24', .55) }; this.host.scene.add(this.mine.card);
   }
   async share() {
@@ -71,7 +72,7 @@ export class Friends {
     if (type === 'contest') { host.onam().follow(d); return; }
     if (type === 'act') { host.onam().hear(d.id, d.a); return; }
     if (type === 'world') { host.setWorld(d); return; }
-    if (type === 'said') { d.player.words = { id: d.phrase, t: HOLD }; host.toast(t('friend.said', { name: nameOf(d.player), words: t(`friend.phrases.${d.phrase}`) })); host.sound.pick(); return; }
+    if (type === 'said') { d.player.words = { id: d.phrase, t: HOLD }; host.toast(t('friend.said', { name: nameOf(d.player), words: t(`friend.phrases.${d.phrase}`) })); host.say(t(`friend.phrases.${d.phrase}`), nameOf(d.player)); return; }
     this.paint();
   }
   // The Friends screen.

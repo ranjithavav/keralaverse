@@ -56,7 +56,7 @@ One small, polished village, and nothing outside it.
 | Part | What is included |
 |---|---|
 | Map | A loop of village roads with houses, a chaya kada, a school, a bus stop, paddy fields and coconut palms |
-| Buildings | 14 houses, a school and 3 shops; only the chaya kada can be used at first |
+| Buildings | 14 traditional Kerala houses (tiled roof, carved gable, pillared veranda, tulsi plant), a school and 3 shops; only the chaya kada can be used at first |
 | Jobs | Auto driver and chaya kada |
 | Vehicles | Auto and bicycle; buses drive by themselves |
 | People | About 10 villagers |
@@ -118,7 +118,7 @@ An outside service such as Firebase or Supabase could add accounts and shared sa
 index.html            Home screen and game page
 css/style.css
 js/main.js            Starts the game and switches screens
-js/engine/            Graphics, physics, camera, controls, sound
+js/engine/            Graphics, physics, camera, controls, sound, voices
 js/world/             Village, houses, trees, weather, day and night
 js/player/            Character, avatar, vehicles
 js/game/              Jobs, missions, coins, levels, villagers
@@ -143,7 +143,7 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 | 1. Walk in the village (built) | Road, houses, palms, paddy fields, character, camera, keyboard and touch controls | You can explore the village on a computer and a phone |
 | 2. Auto driver (built) | Driving, passengers, route, timer, coins, saving | You can finish trips, and your coins survive a reload |
 | 3. Chaya kada (built) | Orders, making tea, serving, customer patience | You can run a full shift |
-| 4. Living village (built) | Villagers, missions, levels, buses, weather, day and night, sound | All 10 missions can be finished |
+| 4. Living village (built) | Villagers, missions, levels, buses, weather, day and night, sound, spoken words | All 10 missions can be finished |
 | 5. Home, avatar and language (built) | Home screen, avatar choices, Malayalam | The whole game can be played in either language |
 | 6. Friends (built) | Room codes, other players, picked names, ready-made messages | Two people on different networks can play together (still to be tried on two real phones) |
 | 7. Onam (built) | Pookalam contest, open all year, against the computer or friends | Two teams can finish a contest |

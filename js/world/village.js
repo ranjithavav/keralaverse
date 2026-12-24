@@ -12,10 +12,10 @@ export const PLACES = [
 export const SPAWN = { x: -1.2, z: 10 };
 export const PADDIES = [[20, -1, 21, 15], [28, -19, 22, 15], [20, 17, 21, 15], [41, 28, 14, 22], [40, -82, 16, 18]];
 export const POND = [32, -58, 12, 12];
-// x, z, direction it faces, wall colour, two floors, name on the front
+// x, z, direction it faces, wall colour, two floors, name on the front, side of the tulsi plant
 export const HOUSES = [
-  [-14, 28, 1, 0xdfeee6, false, "Shivani's home"], [-14, 14, 1, 0xf3dfc0, false, "Adhu's home"], [-13.5, -20, 1, C.cream, false, "Ishani's home"], [-14, -37, 1, 0xdfeee6, true], [-14, -68, 1, 0xf6d9c4], [-14, -84, 1, C.cream],
-  [13.5, 33, -1, 0xf6d9c4], [13.5, -33, -1, 0xf3dfc0, false, "Achu's home"], [13.5, -67, -1, 0xdfeee6], [13.5, -84, -1, C.cream, true],
+  [-14, 28, 1, 0xdfeee6, false, "Shivani's home"], [-14, 14, 1, 0xf3dfc0, false, "Adhu's home"], [-13.5, -20, 1, C.cream, false, "Ishani's home", -1], [-14, -37, 1, 0xdfeee6, true, '', -1], [-14, -68, 1, 0xf6d9c4, false, '', -1], [-14, -84, 1, C.cream],
+  [13.5, 33, -1, 0xf6d9c4], [13.5, -33, -1, 0xf3dfc0, false, "Achu's home"], [13.5, -67, -1, 0xdfeee6, false, '', -1], [13.5, -84, -1, C.cream, true, '', -1],
   [68, 32, -1, C.cream], [68, 14, -1, 0xdfeee6], [68, -60, -1, 0xf3dfc0, true], [68, -80, -1, 0xf6d9c4]
 ];
 // Temples, seen from outside only: x, z, which way they face, size, style, and their names.
@@ -96,23 +96,68 @@ function hip(p, x, y, z, w, h, d) {
   g.rotateY(PI / 4); g.scale(w, h, d); g.computeVertexNormals();
   return add(p, g, C.tile, x, y + h / 2, z);
 }
-function house(scene, p, x, z, rot, wall = C.cream, two = false, name = '') {
-  const g = group(p, x, 0, z, rot);
-  solid(box(g, 0, .3, .6, 10.4, .6, 9.4, 0x9c4a35));
-  solid(box(g, 0, 2.6, -.6, 8.6, 4.2, 6, wall));
+// A block whose top is a different size from its bottom. With a very narrow top it is a gable.
+function taper(p, x, y, z, w, h, d, tw, td, color) {
+  const g = new T.BoxGeometry(1, 1, 1).toNonIndexed(), v = g.attributes.position;
+  for (let i = 0; i < v.count; i++) { const up = v.getY(i) > 0; v.setXYZ(i, v.getX(i) * (up ? tw : w), v.getY(i) * h, v.getZ(i) * (up ? td : d)); }
+  g.computeVertexNormals();
+  return add(p, g, color, x, y + h / 2, z);
+}
+// A Kerala roof: rows of clay tiles, shallow at the edge and steep at the top, with a small wooden gable at each end of the ridge.
+function tiled(p, y, z, w, d, h, rows = 5) {
+  const at = t => { const s = Math.pow(t, .8); return [w - (w - w * .4) * s, d - (d - .5) * s]; };
+  for (let i = 0; i < rows; i++) {
+    const [w0, d0] = at(i / rows), [w1, d1] = at((i + 1) / rows), low = Math.pow(i / rows, 1.15) * h, top = Math.pow((i + 1) / rows, 1.15) * h;
+    taper(p, 0, y + low - .07, z, w0 + .16, top - low + .07, d0 + .16, w1, d1, i % 2 ? 0xa63f27 : C.tile);
+  }
+  box(p, 0, y + h, z, w * .4 + .5, .22, .5, 0x8f3420);
+  for (const k of [-1, 1]) {
+    const e = group(p, k * w * .235, y + h * .52, z, k * PI / 2);
+    taper(e, 0, 0, 0, 2.3, h * .52 + .1, 1.3, .1, 1.3, C.tile); taper(e, 0, 0, .1, 1.7, h * .4, 1.3, .08, 1.3, C.wood); cyl(e, 0, h * .52 + .3, .6, .08, .5, C.gold, .02, 6);
+  }
+  // The board under the edge of the tiles.
+  for (const k of [-1, 1]) { box(p, 0, y - .08, z + k * d / 2, w, .2, .12, C.wood); box(p, k * w / 2, y - .08, z, .12, .2, d, C.wood); }
+}
+function windowIn(g, x, y, z, w = 1.5, h = 1.5) {
+  box(g, x, y, z, w, h, .12, C.wood); box(g, x, y, z + .07, w - .3, h - .3, .05, GLASS);
+  for (let i = -1; i <= 1; i++) box(g, x + i * (w - .3) / 4, y, z + .11, .07, h - .3, .05, C.wood);
+  for (const k of [-1, 1]) box(g, x + k * (w / 2 + .3), y, z + .03, .5, h, .07, 0x3f6f5a);
+}
+function house(scene, p, x, z, rot, wall = C.cream, two = false, name = '', side = 1) {
+  const g = group(p, x, 0, z, rot), red = 0x9c4a35;
+  // Laterite base, polished red floor, whitewashed walls with a dark band at the foot.
+  solid(box(g, 0, .3, .6, 10.4, .6, 9.4, C.laterite)); box(g, 0, .59, .6, 10.5, .06, 9.5, red);
+  solid(box(g, 0, 2.6, -.6, 8.6, 4.2, 6, wall)); box(g, 0, .95, -.6, 8.68, .7, 6.08, red);
+  const up = two ? 1.9 : 3.5, roof = solid(hip(g, 0, 4.4, 0, 11.4, up, 9.8)); roof.userData.color = C.tile;
   if (two) {
-    box(g, 0, 6.4, -1, 6.4, 2.6, 4.6, wall); hip(g, 0, 7.6, -1, 8.6, 2.8, 6.8);
-    for (const k of [-1.6, 1.6]) box(g, k, 6.5, 1.33, 1, 1.2, .1, C.wood);
+    taper(g, 0, 4.4, 0, 12.1, 1.9, 10.5, 7, 5.4, C.tile); box(g, 0, 4.32, 5.2, 12, .2, .12, C.wood); box(g, 0, 4.32, -5.2, 12, .2, .12, C.wood);
+    box(g, 0, 6.6, -1, 6.4, 2.8, 4.6, wall); tiled(g, 7.9, -1, 8.6, 6.8, 2.7, 4);
+    for (const k of [-2, 2]) windowIn(g, k, 6.9, 1.33, 1.1, 1.2);
+    for (let i = 0; i < 15; i++) box(g, -3.15 + i * .45, 6.35, 2.2, .1, .9, .1, C.wood);
+    box(g, 0, 6.85, 2.2, 6.6, .12, .16, C.wood); box(g, 0, 5.9, 1.8, 6.6, .12, 1, C.wood);
+  } else tiled(g, 4.4, 0, 12, 10.4, 3.6);
+  // The carved gable over the entrance.
+  const y = two ? 4.75 : 4.95;
+  taper(g, 0, y, 4, 5.9, 2.2, 3.4, .12, 3.4, C.tile); taper(g, 0, y - .02, 4.1, 5.1, 1.85, 3.4, .1, 3.4, C.wood);
+  for (let i = -4; i <= 4; i++) { const h = 1.5 * (1 - Math.abs(i) / 5.6); box(g, i * .44, y + h / 2 + .05, 5.84, .1, h, .08, 0xb98348); }
+  box(g, 0, y + .06, 5.86, 5, .14, .1, C.gold); cyl(g, 0, y + 2.4, 5.6, .1, .6, C.gold, .02, 7);
+  // Round pillars, and the charupadi: a long seat with a slatted back.
+  for (const k of [-4.4, -1.6, 1.6, 4.4]) { solid(cyl(g, k, 2.5, 4.2, .2, 3.9, C.wood, .16, 9), 'post'); box(g, k, .8, 4.2, .56, .45, .56, 0xf4efe0); box(g, k, 4.25, 4.2, .7, .22, .5, 0x8a5733); }
+  for (const k of [-3, 3]) {
+    solid(box(g, k, 1.05, 4.05, 2.5, .14, .62, 0x8a5733), 'post');
+    for (let i = 0; i < 7; i++) { const s = box(g, k - 1.08 + i * .36, 1.5, 4.42, .08, .85, .07, C.wood); s.rotation.x = .3; }
+    box(g, k, 1.93, 4.55, 2.5, .1, .14, C.wood);
   }
-  solid(hip(g, 0, 4.4, 0, 12, two ? 1.9 : 3.6, 10.4));
-  for (const k of [-4.4, -1.6, 1.6, 4.4]) solid(box(g, k, 2.5, 4.2, .34, 3.9, .34, C.wood), 'post');
-  for (const k of [-3, 3]) solid(box(g, k, 1.3, 4.2, 2.6, .14, .14, C.wood), 'post');
-  box(g, 0, 2, 2.45, 1.5, 2.9, .14, C.wood); box(g, 0, 2, 2.53, .06, 2.7, .04, 0xb98348);
-  for (const k of [-2.7, 2.7]) {
-    box(g, k, 2.6, 2.45, 1.5, 1.5, .12, C.wood); box(g, k, 2.6, 2.52, 1.2, 1.2, .05, GLASS); box(g, k, 2.6, 2.56, .08, 1.2, .05, C.wood);
-  }
-  solid(box(g, 0, .15, 5.7, 2.6, .3, .9, 0xb35a42), 'post');
-  if (name) { box(g, 0, 4.5, 5.35, 5.3, 1.15, .12, C.wood); sign(scene, g, [name], 0, 4.5, 5.43, 5, .9, '#fffdf6', '#7a1f14'); }
+  // A carved double door with brass studs, and windows with wooden bars and shutters.
+  box(g, 0, 2.1, 2.45, 2, 3.1, .14, 0x8a5733); box(g, 0, 2, 2.5, 1.5, 2.9, .14, C.wood); box(g, 0, 2, 2.59, .06, 2.7, .04, 0xb98348);
+  for (const k of [-.38, .38]) for (const v of [1.2, 2, 2.8]) box(g, k, v, 2.6, .14, .14, .06, C.gold);
+  for (const k of [-2.9, 2.9]) windowIn(g, k, 2.6, 2.45);
+  solid(box(g, 0, .15, 5.7, 2.6, .3, .9, red), 'post');
+  // The thulasithara: a tulsi plant on a small pillar in the front yard.
+  const t = group(g, side * 4.3, 0, 6.2);
+  solid(box(t, 0, .15, 0, 1, .3, 1, C.laterite), 'post'); box(t, 0, .65, 0, .62, .8, .62, 0xf4efe0); box(t, 0, 1.1, 0, .84, .14, .84, red); box(t, 0, .62, .32, .2, .26, .04, 0x3a2418);
+  for (let i = 0; i < 5; i++) add(t, new T.IcosahedronGeometry(.24, 0), i % 2 ? 0x3c9a45 : 0x2f7f3a, Math.cos(i * 1.26) * .18, 1.45 + i * .1, Math.sin(i * 1.26) * .18);
+  if (name) { box(g, 0, 4.5, 5.75, 5.3, 1.15, .12, C.wood); sign(scene, g, [name], 0, 4.5, 5.83, 5, .9, '#fffdf6', '#7a1f14'); }
 }
 // A walled hall with a tiled roof, an entrance tower, a gold flagpole and a lamp tower in front.
 function temple(scene, p, x, z, rot, size, style, ml, en) {
@@ -252,7 +297,7 @@ export function buildVillage(scene, phone) {
   scene.add(ground);
 
   const L = PI / 2;
-  for (const [x, z, face, wall, two, name] of HOUSES) house(scene, p, x, z, face * L, wall, two, name);
+  for (const [x, z, face, wall, two, name, side] of HOUSES) house(scene, p, x, z, face * L, wall, two, name, side);
   school(scene, p, 68, -14, -L);
   shop(scene, p, -10.5, -4, L, 0x2f9a92, ['ചായക്കട', 'Chaya Kada'], '#f4c430', teaStock);
   shop(scene, p, -10.5, -52, L, 0x86b35a, ['പച്ചക്കറി', 'Vegetables'], '#24633a', vegStock);

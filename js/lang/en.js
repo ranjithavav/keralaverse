@@ -1,6 +1,7 @@
 const S = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export default {
   ui: {
+    credit: 'Developed by Ranjith A V',
     intro: 'Meet the people of Payyur, help them with missions, drive the auto, serve tea and make an Onam pookalam.',
     play: 'Play', character: 'Your character', language: 'Language', menu: 'Menu', map: 'Map', game: 'KeralaVerse game',
     progress: 'Level {level}, {coins} coins, {done} of {all} missions done',

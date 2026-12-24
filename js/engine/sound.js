@@ -3,6 +3,7 @@ let ctx;
 export function unlock() {
   try { ctx ??= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running' && !muted) ctx.resume(); } catch { /* no sound on this device */ }
 }
+export const audio = () => ctx?.state === 'running' && !muted ? ctx : null;
 function tone(freq, at, length, type, volume) {
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
   o.type = type; o.frequency.value = freq;

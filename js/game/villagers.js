@@ -35,7 +35,7 @@ export class Villagers {
     for (const v of this.all) { const p = v.body.root.position, d = Math.hypot(p.x - x, p.z - z); if (d < 3.6 && (!best || d < best.d)) best = { v, d }; }
     return best;
   }
-  update(dt, x, z, talking) {
+  update(dt, x, z, talking, speaking) {
     const now = performance.now();
     for (const v of this.all) {
       const p = v.body.root.position, dx = x - p.x, dz = z - p.z, close = Math.hypot(dx, dz) < 5 || talking === v.id;
@@ -49,6 +49,7 @@ export class Villagers {
       v.facing += Math.atan2(Math.sin(want - v.facing), Math.cos(want - v.facing)) * Math.min(1, dt * 6);
       v.body.root.rotation.y = v.facing;
       v.body.animate(pace, true, dt);
+      if (speaking && talking === v.id) v.body.gesture(now);
       const m = this.marks[this.missions.mood(v.id)];
       v.mark.visible = !!m;
       if (m) { v.mark.material = m; v.mark.position.y = 4.3 + Math.sin(now / 300) * .12; }

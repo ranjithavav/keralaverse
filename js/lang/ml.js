@@ -1,6 +1,7 @@
 // Names stay in their plain form in every sentence, because Malayalam changes the ending of a name.
 export default {
   ui: {
+    credit: 'നിർമ്മിച്ചത്: Ranjith A V',
     intro: 'പയ്യൂരിലെ ആളുകളെ പരിചയപ്പെടാം, അവരെ സഹായിക്കാം, ഓട്ടോ ഓടിക്കാം, ചായ വിളമ്പാം, ഓണപ്പൂക്കളമിടാം.',
     play: 'കളിക്കാം', character: 'നിങ്ങളുടെ രൂപം', language: 'ഭാഷ', menu: 'മെനു', map: 'ഭൂപടം', game: 'കേരളവേഴ്സ് ഗെയിം',
     progress: 'ലെവൽ {level}, {coins} കോയിൻ, {all} ദൗത്യങ്ങളിൽ {done} എണ്ണം കഴിഞ്ഞു',

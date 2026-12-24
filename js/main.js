@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Input } from './engine/input.js';
 import { Walker, clearPath } from './engine/physics.js';
 import * as sound from './engine/sound.js';
+import { hush, setVoices, speak, talking as speaking } from './engine/voice.js';
 import { AutoJob, PEOPLE } from './game/autojob.js';
 import { MiniMap } from './game/map.js';
 import { MISSIONS, Missions, VILLAGERS, levelOf, xpFor } from './game/missions.js';
@@ -85,7 +86,7 @@ function start() {
   }
 
   const job = new AutoJob(scene, auto, {
-    board: (who, stop) => { sound.board(); toast(t('job.board', { name: name(who), stop: t(`stops.${stop}`) })); },
+    board: (who, stop) => { sound.board(); toast(t('job.board', { name: name(who), stop: t(`stops.${stop}`) })); say(t(`stops.${stop}`), who); },
     paid: ({ name: who, total, tip, late }) => {
       data.trips++; sound.coins();
       toast(t(late ? 'job.paidLate' : tip ? 'job.paidTip' : 'job.paid', { name: name(who), n: total, tip }));
@@ -101,7 +102,7 @@ function start() {
     else if (type === 'given') sound.tap();
     else if (type === 'left') { sound.sad(); kada.hint(t('tea.tired', { name: name(e.name) })); }
     else if (type === 'served') {
-      sound.coins(); earn(e.total); missions.count('served');
+      sound.coins(); earn(e.total); missions.count('served'); say(t('tea.thanks'), e.name);
       kada.hint(t(e.tip ? 'tea.paidTip' : 'tea.paid', { name: name(e.name), n: e.total, tip: e.tip }));
     } else if (type === 'closed') endShift(e);
   });
@@ -141,16 +142,20 @@ function start() {
 
   let talking = null, offer = null;
   const pause = on => { input.enabled = !on; if (on) { input.reset(); input.usedJump(); speed = 0; } };
+  // Everyone has their own voice. Friends get theirs from their made-up name.
+  const VOICE = { raman: [.85], suresh: [1], gopi: [1.08], unni: [1.75, 1.08], kuttan: [.9, .95], leela: [1.45], sarasu: [1.35, 1.05], ammini: [1.55], vasu: [.75, .85], paru: [1.25, .82],
+    Anu: [1.5], Joseph: [.9], Fathima: [1.4], Biju: [1.05], Meera: [1.6], Rahul: [1.12], Lakshmi: [1.3, .95], Hari: [.98] };
+  const say = (text, who) => speak(text, getLang(), ...(VOICE[who] ?? [.85 + [...String(who)].reduce((n, c) => n + c.charCodeAt(0), 0) % 8 * .1]));
   function talk(v) {
     const said = missions.talk(v.id);
     talking = v.id; offer = said.offer; pause(true); sound.tap();
-    $('who').textContent = name(v.id); $('words').textContent = said.text;
+    $('who').textContent = name(v.id); $('words').textContent = said.text; say(said.text, v.id);
     $('yes').textContent = offer ? t('mission.help', { n: offer.coins }) : t('mission.bye'); $('no').hidden = !offer;
     $('talk').hidden = false; $('yes').focus({ preventScroll: true });
   }
   function endTalk(help) {
     if (!talking) return;
-    talking = null; $('talk').hidden = true; pause(false); input.actions.clear();
+    talking = null; hush(); $('talk').hidden = true; pause(false); input.actions.clear();
     if (help && offer) { missions.accept(offer.id, found.size); toast(t(`story.${offer.id}.goal`)); if (missions.ready) toast(t('mission.already', { name: name(offer.from) })); }
     offer = null;
   }
@@ -177,7 +182,7 @@ function start() {
   $('m-close').addEventListener('click', hideMissions);
   $('m-drop').addEventListener('click', () => { missions.drop(); hideMissions(); });
   addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (talking) endTalk(false); else if (!$('missions').hidden) hideMissions(); });
-  const showSound = () => { $('mute').textContent = t(data.sound ? 'ui.soundOn' : 'ui.soundOff'); sound.mute(!data.sound); };
+  const showSound = () => { $('mute').textContent = t(data.sound ? 'ui.soundOn' : 'ui.soundOff'); sound.mute(!data.sound); setVoices(data.sound); };
   $('mute').addEventListener('click', () => { data.sound = !data.sound; showSound(); keep(); $('mute').blur(); });
   showSound();
 
@@ -268,7 +273,7 @@ function start() {
 
   let onam, sent = -1;
   const friends = new Friends({
-    scene, data, keep, toast, sound,
+    scene, data, keep, toast, sound, say,
     state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : [body.x, body.y, body.z, heading, playing ? speed : 0, working || crafting ? MODES.work : playing ? MODES.walk : MODES.menu],
     world: () => { const { hour, wet, raining, left } = away ?? sky; return { hour, wet, raining, left, buses: buses.all.map(b => b.s) }; },
     onam: () => onam, contest: all => { const c = onam.contest; if (!all && c.version === sent) return; sent = c.version; return c.pack(); },
@@ -383,7 +388,7 @@ function start() {
     // With friends around, the village keeps going while the menu is open.
     buses.update(playing || friends.room.on ? dt : 0, others, (x, z) => sound.farHorn(1 - Math.hypot(x - body.x, z - body.z) / 60));
     if (!driving) buses.nudge(body);
-    people.update(dt, body.x, body.z, talking);
+    people.update(dt, body.x, body.z, talking, speaking());
     for (const v of people.all) { v.body.root.visible = !model; if (!playing) v.mark.visible = false; }
     friends.update(dt, { x: body.x, z: body.z, top: driving ? 5.4 : body.y + 4.2 });
     onam.update(dt, sky.night);
