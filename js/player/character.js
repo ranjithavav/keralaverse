@@ -1,0 +1,58 @@
+import * as T from 'three';
+import { bake, box, group } from '../engine/shapes.js';
+
+const HAIR = 0x1c1614, GOLD = 0xe0a526, WHITE = 0xfafafa;
+
+export class Character {
+  constructor({ shirt = 0xd8a72c, skin = 0xb87a50, pants = 0x34404f, mundu = false, sari = 0 } = {}) {
+    this.root = new T.Group();
+    const body = new T.Group();
+    box(body, 0, 1.75, 0, 1.1, 1.1, .6, shirt);
+    const h = group(body, 0, 2.75, 0);
+    box(h, 0, 0, 0, .8, .8, .8, skin);
+    box(h, 0, .38, -.04, .88, .26, .9, HAIR);
+    box(h, 0, .1, -.4, .88, .5, .14, HAIR);
+    for (const k of [-1, 1]) {
+      box(h, k * .18, .06, .41, .1, .18, .02, HAIR);
+      box(h, k * .14, -.22, .41, .06, .09, .02, 0x6e2f25);
+    }
+    box(h, 0, -.27, .41, .24, .05, .02, 0x6e2f25);
+    if (sari) {
+      box(h, 0, -.35, -.45, .42, 1.1, .2, HAIR);
+      box(h, 0, .1, -.52, .5, .16, .14, WHITE);
+      box(body, .05, 1.8, .31, .32, 1.25, .04, GOLD).rotation.z = .5;
+    } else box(h, 0, -.13, .41, .36, .06, .03, HAIR);
+    if (mundu || sari) {
+      box(body, 0, .72, 0, 1.14, 1.1, .72, sari || WHITE);
+      box(body, 0, .24, 0, 1.17, .16, .75, GOLD);
+      for (const k of [-1, 1]) box(body, k * .25, .08, .08, .36, .16, .6, skin);
+    }
+    this.root.add(bake(body));
+    this.limbs = [];
+    for (const k of [-1, 1]) {
+      const arm = new T.Group();
+      box(arm, 0, -.5, 0, .4, 1.15, .48, skin);
+      box(arm, 0, -.12, 0, .46, .5, .54, shirt);
+      this.limb(arm, k * .78, 2.25, k);
+      if (mundu || sari) continue;
+      const leg = new T.Group();
+      box(leg, 0, -.55, 0, .52, 1.1, .56, pants);
+      box(leg, 0, -1.14, .06, .54, .12, .66, 0x5a3a26);
+      this.limb(leg, k * .28, 1.2, -k);
+    }
+    this.phase = 0; this.swing = 0;
+  }
+  limb(parts, x, y, side) {
+    const m = bake(parts);
+    m.position.set(x, y, 0);
+    this.root.add(m);
+    this.limbs.push({ m, side });
+  }
+  animate(speed, grounded, dt) {
+    this.phase += speed * dt * 1.25;
+    const target = grounded ? Math.min(1, speed / 11) * .95 : .7;
+    this.swing += (target - this.swing) * Math.min(1, dt * 12);
+    const s = grounded ? Math.sin(this.phase) : 1;
+    for (const { m, side } of this.limbs) m.rotation.x = side * s * this.swing;
+  }
+}

@@ -1,0 +1,226 @@
+import * as T from 'three';
+import { add, bake, box, colliders, cyl, group, solid } from '../engine/shapes.js';
+import { Character } from '../player/character.js';
+
+const PI = Math.PI, C = { tile: 0xb5482e, cream: 0xf6ecd2, wood: 0x6b3f25, gold: 0xe0a526, laterite: 0xb0603f };
+export const BOUNDS = { x0: -31, x1: 43, z0: -98, z1: 42 };
+export const PLACES = [
+  { name: 'Chaya kada', x: -6, z: -4, r: 6 }, { name: 'Bus stop', x: 7, z: -14, r: 5 }, { name: 'Paddy fields', x: 24, z: 4, r: 13 },
+  { name: 'Vegetable shop', x: -6, z: -52, r: 6 }, { name: 'Textile shop', x: 6, z: -50, r: 6 }, { name: 'Pond', x: 32, z: -58, r: 11 }
+];
+export const SPAWN = { x: -1.2, z: 10 };
+const WET = [[20, -1, 21, 15], [28, -19, 22, 15], [20, 17, 21, 15], [32, -58, 12, 12]];
+export const isWet = (x, z) => WET.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2);
+
+let seed = 7;
+const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function sign(scene, parent, lines, x, y, z, w, h, bg, fg) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = Math.round(512 * h / w);
+  const q = c.getContext('2d');
+  q.fillStyle = bg; q.fillRect(0, 0, c.width, c.height);
+  q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle';
+  lines.forEach((t, i) => {
+    let f = c.height / lines.length * .68;
+    do { q.font = `bold ${f}px "Nirmala UI","Noto Sans Malayalam","Segoe UI",sans-serif`; f -= 2; } while (q.measureText(t).width > 470);
+    q.fillText(t, 256, c.height * (i + .54) / lines.length);
+  });
+  const map = new T.CanvasTexture(c);
+  map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
+  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map }));
+  m.position.set(x, y, z);
+  parent.add(m); parent.updateWorldMatrix(true, true);
+  scene.attach(m);
+}
+
+function palm(p, x, z, h) {
+  const g = group(p, x, 0, z, R() * 6), n = 7, bend = .12 + R() * .16;
+  let px = 0;
+  for (let i = 0; i < n; i++) {
+    px = bend * i * i * .16;
+    cyl(g, px, h / n * (i + .5), 0, .34 - .02 * i, h / n + .12, i % 2 ? 0x8c7358 : 0x7d664d, .31 - .02 * i, 7).rotation.z = -bend * i * .12;
+  }
+  const post = box(p, x, 1.6, z, .5, 3.2, .5, 0x7d664d);
+  solid(post, 'post');
+  const top = group(g, px, h, 0);
+  for (let i = 0; i < 4; i++) add(top, new T.IcosahedronGeometry(.3, 0), i % 2 ? 0x7fa63a : 0xb98b34, Math.cos(i * 1.57) * .45, -.25, Math.sin(i * 1.57) * .45);
+  for (let i = 0; i < 10; i++) {
+    let q = group(top, 0, 0, 0, i * PI / 5 + R() * .3);
+    q.rotation.x = -.15 - R() * .3;
+    for (let j = 0; j < 4; j++) {
+      box(q, 0, 0, .65, [.7, 1, .85, .4][j], .08, 1.35, i % 2 ? 0x3c9a45 : 0x58b552);
+      q = group(q, 0, 0, 1.25); q.rotation.x = .38;
+    }
+  }
+}
+function banana(p, x, z) {
+  const g = group(p, x, 0, z, R() * 6);
+  cyl(g, 0, 1.2, 0, .28, 2.4, 0x93a94c, .2, 7);
+  solid(box(p, x, 1, z, .4, 2, .4, 0x93a94c), 'post');
+  for (let i = 0; i < 7; i++) {
+    const f = group(g, 0, 2.3, 0, i * .9); f.rotation.x = -.8;
+    box(f, 0, 0, .8, .75, .06, 1.7, 0x6cc04a);
+    const e = group(f, 0, 0, 1.6); e.rotation.x = .9;
+    box(e, 0, 0, .5, .65, .06, 1.1, 0x7fd05a);
+  }
+}
+function hip(p, x, y, z, w, h, d) {
+  const g = new T.CylinderGeometry(.24, .7071, 1, 4).toNonIndexed();
+  g.rotateY(PI / 4); g.scale(w, h, d); g.computeVertexNormals();
+  return add(p, g, C.tile, x, y + h / 2, z);
+}
+function house(p, x, z, rot, wall = C.cream, two = false) {
+  const g = group(p, x, 0, z, rot);
+  solid(box(g, 0, .3, .6, 10.4, .6, 9.4, 0x9c4a35));
+  solid(box(g, 0, 2.6, -.6, 8.6, 4.2, 6, wall));
+  if (two) {
+    box(g, 0, 6.4, -1, 6.4, 2.6, 4.6, wall); hip(g, 0, 7.6, -1, 8.6, 2.8, 6.8);
+    for (const k of [-1.6, 1.6]) box(g, k, 6.5, 1.33, 1, 1.2, .1, C.wood);
+  }
+  solid(hip(g, 0, 4.4, 0, 12, two ? 1.9 : 3.6, 10.4));
+  for (const k of [-4.4, -1.6, 1.6, 4.4]) solid(box(g, k, 2.5, 4.2, .34, 3.9, .34, C.wood), 'post');
+  for (const k of [-3, 3]) solid(box(g, k, 1.3, 4.2, 2.6, .14, .14, C.wood), 'post');
+  box(g, 0, 2, 2.45, 1.5, 2.9, .14, C.wood); box(g, 0, 2, 2.53, .06, 2.7, .04, 0xb98348);
+  for (const k of [-2.7, 2.7]) {
+    box(g, k, 2.6, 2.45, 1.5, 1.5, .12, C.wood); box(g, k, 2.6, 2.52, 1.2, 1.2, .05, 0x274a54); box(g, k, 2.6, 2.56, .08, 1.2, .05, C.wood);
+  }
+  solid(box(g, 0, .15, 5.7, 2.6, .3, .9, 0xb35a42), 'post');
+}
+function shop(scene, p, x, z, rot, wall, title, bg, stock) {
+  const g = group(p, x, 0, z, rot);
+  solid(box(g, 0, .15, .4, 8.4, .3, 6.8, 0x9a8f80));
+  solid(box(g, 0, 2.3, -2.4, 8, 4.2, .3, wall));
+  for (const k of [-3.9, 3.9]) solid(box(g, k, 2.3, -.6, .3, 4.2, 3.8, wall));
+  for (const k of [-3.8, 0, 3.8]) solid(box(g, k, 2.4, 3.2, .26, 4.2, .26, C.wood), 'post');
+  const r = solid(box(g, 0, 5.15, .5, 9.4, .3, 7.6, C.tile)); r.rotation.x = .16;
+  for (let i = -6; i < 7; i++) box(g, i * .75, 5.33, .5, .14, .12, 7.6, 0x99391f).rotation.x = .16;
+  box(g, 0, 5.35, 4.44, 5.6, 1.5, .08, C.wood);
+  sign(scene, g, title, 0, 5.35, 4.5, 5.4, 1.35, bg, bg === '#f4c430' ? '#7a1f14' : '#fffdf6');
+  solid(box(g, -1.4, 1, 1.3, 4.6, 1.4, 1.1, 0x8a5230));
+  box(g, -1.4, 1.76, 1.3, 4.8, .14, 1.3, 0xb57b46);
+  stock(g);
+  solid(box(g, 2.4, .85, 4.7, 3.6, .14, .8, 0xb57b46), 'post');
+  for (const k of [1, 3.8]) box(g, k, .4, 4.7, .16, .8, .7, C.wood);
+}
+const teaStock = g => {
+  cyl(g, -3, 2.45, 1.2, .42, 1.25, 0xd99a2b, .36); cyl(g, -3, 3.2, 1.2, .36, .3, 0xd99a2b, .12);
+  [[-2.1, 0xe9a13b], [-1.4, 0xc8402a], [-.7, 0xe8d28a]].forEach(([k, c]) => { cyl(g, k, 2.12, 1.1, .26, .55, c); cyl(g, k, 2.46, 1.1, .24, .14, 0xb42e22); });
+  for (let i = 0; i < 4; i++) cyl(g, -.1 + (i % 2) * .32, 1.98, 1.15 + (i > 1 ? .32 : 0), .1, .28, 0xb8733d, .13);
+  for (const b of [-3.2, 3.1]) for (let i = 0; i < 14; i++) { const a = i * 1.3; box(g, b + Math.cos(a) * .2, 4 - i * .075, 2.75 + Math.sin(a) * .2, .12, .32, .12, 0xf2c62e).rotation.z = Math.cos(a) * .6; }
+  for (let j = 0; j < 2; j++) { box(g, -.4, 2.6 + j, -2.05, 5.6, .1, .5, C.wood); for (let i = 0; i < 8; i++) cyl(g, -2.8 + i * .68, 2.88 + j, -2.05, .16, .45, [0xc8402a, 0xe0a526, 0x3c9a45, 0xf1e3c2][(i + j) % 4]); }
+};
+const vegStock = g => {
+  [0xd8352a, 0x3f9a3f, 0xf08a1c, 0x7a3f8f].forEach((c, i) => {
+    box(g, -3.1 + i * 1.15, 1.95, 1.3, 1, .25, 1, 0xa8763f);
+    for (let j = 0; j < 9; j++) add(g, new T.IcosahedronGeometry(.18, 0), c, -3.4 + i * 1.15 + (j % 3) * .3, 2.15, 1 + Math.floor(j / 3) * .3);
+  });
+};
+const clothStock = g => {
+  const cs = [0xc42a4a, 0xf7c92b, 0x2c5f9e, 0x2c8c74, 0x8d3fa8, 0xf08a1c];
+  cs.forEach((c, i) => { box(g, -2.8 + i * 1.05, 3, -2.1, .85, 2, .1, c); box(g, -2.8 + i * 1.05, 2.1, -2.03, .85, .16, .06, C.gold); });
+  for (let i = 0; i < 9; i++) box(g, -3 + (i % 3) * 1.3, 1.92 + Math.floor(i / 3) * .2, 1.3, 1, .18, .8, cs[(i * 2) % 6]);
+};
+function wheel(p, x, y, z, r, w = .35) {
+  cyl(p, x, y, z, r, w, 0x1d1d1f, r, 14).rotation.z = PI / 2;
+  cyl(p, x, y, z, r * .5, w + .04, 0xc9ccd0, r * .5, 10).rotation.z = PI / 2;
+}
+function auto(p, x, z, rot) {
+  const g = group(p, x, 0, z, rot), b = 0x20242a, y = 0xf5bd1f;
+  solid(box(g, 0, .75, -.4, 2.6, .3, 4.2, b)); solid(box(g, 0, 1.4, -2.35, 2.6, 1.5, .4, b)); box(g, 0, 2.75, -2.4, 2.6, 1.3, .16, y); box(g, 0, 2.8, -2.5, 1.5, .62, .06, 0x9fd0dc);
+  for (const k of [-1, 1]) { solid(box(g, k * 1.24, 1.3, -1.5, .14, 1.2, 1.7, b), 'post'); box(g, k * 1.24, 2.6, .1, .12, 2.2, .12, b); box(g, k * 1.05, 2.5, 1.45, .12, 2, .12, b); box(g, k, 1.2, -2.58, .36, .3, .06, 0xe23a24); }
+  solid(box(g, 0, 3.5, -.5, 2.8, .3, 4.3, y)); solid(box(g, 0, 1.25, 1.7, 1.9, 1.1, .9, b)); box(g, 0, 1.05, 2.2, 1.1, .9, .5, y); box(g, 0, 1.5, 2.48, .5, .42, .1, 0xfff3c4);
+  solid(box(g, 0, 1.35, -1.4, 2.2, .4, 1, 0x7c2b22), 'post'); box(g, 0, 1.95, -1.9, 2.2, .9, .2, 0x7c2b22);
+  wheel(g, -1.1, .5, -1.6, .5); wheel(g, 1.1, .5, -1.6, .5); wheel(g, 0, .5, 2, .5, .3);
+}
+function bus(scene, p, x, z, rot) {
+  const g = group(p, x, 0, z, rot);
+  solid(box(g, 0, 2, 0, 4.3, 2.2, 13, 0xc8402a)); solid(box(g, 0, 3.9, 0, 4.24, 1.7, 12.9, 0x23404a)); solid(box(g, 0, 5, 0, 4.4, .7, 13.1, C.cream)); box(g, 0, 2.65, 0, 4.36, .3, 13.06, 0xf5bd1f);
+  for (const k of [-1, 1]) for (let i = 0; i < 8; i++) box(g, k * 2.1, 3.9, -5.9 + i * 1.68, .12, 1.75, .24, C.cream);
+  for (const k of [-2.02, 0, 2.02]) box(g, k, 3.9, 6.44, .18, 1.7, .1, C.cream);
+  sign(scene, g, ['പയ്യൂർ  Payyur'], 0, 5, 6.58, 3.6, .62, '#14213d', '#ffd15c');
+  for (const k of [-1.5, 1.5]) cyl(g, k, 1.7, 6.5, .3, .12, 0xfff3c4).rotation.x = PI / 2;
+  box(g, 0, 1.05, 6.5, 4.3, .4, .3, 0x33383d); box(g, 0, 1.9, 6.52, 1.8, .5, .06, 0x33383d);
+  for (const k of [-1, 1]) for (const j of [-4, 4]) wheel(g, k * 1.9, .8, j, .8, .6);
+}
+function busStop(scene, p, x, z, rot) {
+  const g = group(p, x, 0, z, rot);
+  solid(box(g, 0, .15, 0, 6, .3, 3, 0xa9a59c)); solid(box(g, 0, 1.9, -1.3, 6, 3.4, .2, 0xf0d27a));
+  for (const k of [-2.7, 2.7]) solid(box(g, k, 1.9, 1.2, .2, 3.4, .2, 0x3a5f56), 'post');
+  solid(box(g, 0, 3.7, 0, 6.8, .25, 3.8, 0x2c6b5c)); solid(box(g, 0, 1, -.8, 4.6, .16, .8, C.wood), 'post');
+  sign(scene, g, ['പയ്യൂർ  Payyur'], 0, 3.75, 1.95, 3.4, .6, '#fffdf6', '#12352b');
+}
+function paddy(scene, p, x, z, w, d, n) {
+  box(p, x, 0, z, w, .1, d, 0x7a9b46);
+  for (const k of [-1, 1]) { solid(box(p, x + k * (w / 2 + .4), .2, z, .8, .45, d + 1.6, 0x9a6b42), 'post'); solid(box(p, x, .2, z + k * (d / 2 + .4), w + 1.6, .45, .8, 0x9a6b42), 'post'); }
+  const blade = new T.ConeGeometry(.15, 1, 3, 1, true), M = new T.Object3D(), nx = Math.round(Math.sqrt(n * w / d)), nz = Math.floor(n / nx);
+  const m = new T.InstancedMesh(blade, new T.MeshLambertMaterial({ color: 0xffffff }), nx * nz), cols = [0x79b832, 0x68a531, 0x93bd45].map(c => new T.Color(c));
+  for (let a = 0, i = 0; a < nx; a++) for (let b = 0; b < nz; b++, i++) {
+    M.position.set(x - w / 2 + .4 + (w - .8) * a / (nx - 1) + R() * .2, .5, z - d / 2 + .4 + (d - .8) * b / (nz - 1) + R() * .2);
+    M.scale.y = .8 + R() * .6; M.rotation.z = (R() - .5) * .4; M.updateMatrix();
+    m.setMatrixAt(i, M.matrix); m.setColorAt(i, cols[i % 3]);
+  }
+  m.receiveShadow = true;
+  scene.add(m);
+}
+
+export function buildVillage(scene, phone) {
+  const p = new T.Group();
+  // Ground and road stay separate so their large faces do not join the culling chunks.
+  const flat = new T.Group();
+  box(flat, 0, -.55, -28, 320, 1, 300, 0x74b851);
+  box(flat, 0, -.05, -28, 8, .15, 300, 0x5c6063);
+  for (const k of [-1, 1]) box(flat, k * 4.7, -.06, -28, 1.6, .15, 300, 0xb87649);
+  for (let i = 0; i < 50; i++) box(flat, 0, .035, 90 - i * 5, .22, .02, 2.4, 0xf4f1e4);
+  for (let i = 0; i < 26; i++) {
+    const a = i / 26 * PI * 2, m = add(flat, new T.SphereGeometry(1, 14, 8), i % 2 ? 0x5fa868 : 0x4d9a62, Math.cos(a) * 118, -5, -28 + Math.sin(a) * 128);
+    m.scale.set(24, 16 + (i * 7 % 11), 24);
+  }
+  const ground = bake(flat);
+  ground.children[0].castShadow = false;
+  scene.add(ground);
+
+  const L = PI / 2;
+  house(p, -14, 28, L, 0xdfeee6); house(p, -14, 14, L, 0xf3dfc0); house(p, -13.5, -20, L); house(p, -14, -37, L, 0xdfeee6, true);
+  house(p, -14, -68, L, 0xf6d9c4); house(p, -14, -84, L); house(p, 13.5, 33, -L, 0xf6d9c4); house(p, 13.5, -35, -L, 0xf3dfc0);
+  house(p, 13.5, -67, -L, 0xdfeee6); house(p, 13.5, -84, -L, C.cream, true);
+  shop(scene, p, -10.5, -4, L, 0x2f9a92, ['ചായക്കട', 'Chaya Kada'], '#f4c430', teaStock);
+  shop(scene, p, -10.5, -52, L, 0x86b35a, ['പച്ചക്കറി', 'Vegetables'], '#24633a', vegStock);
+  shop(scene, p, 10.5, -50, -L, 0xd98fa6, ['തുണിക്കട', 'Textiles'], '#7d2550', clothStock);
+  busStop(scene, p, 8, -14, -L); bus(scene, p, 2.1, -27, 0); auto(p, -4, -12, PI);
+  const n = phone ? 750 : 1700;
+  paddy(scene, p, 20, -1, 21, 15, n); paddy(scene, p, 28, -19, 22, 15, n); paddy(scene, p, 20, 17, 21, 15, n);
+
+  box(p, 32, .0, -58, 12, .12, 12, 0x3f9fae);
+  for (const k of [-1, 1]) { solid(box(p, 32 + k * 6.5, .3, -58, 1, .6, 14, C.laterite), 'post'); solid(box(p, 32, .3, -58 + k * 6.5, 14, .6, 1, C.laterite), 'post'); }
+
+  [[-7, -12.5], [-20, -10], [-21, -28], [-8, -29], [8.5, -24], [7.3, -43], [-7.5, -45], [35, 8], [36, -8], [-22, 4], [-19, 7], [20, -46], [-24, -46], [40, -31], [8.5, -58], [-8, -60],
+   [-25, 20], [-24, 35], [24, 32], [36, 30], [-24, -60], [-25, -76], [24, -76], [36, -72], [26, -90], [38, -88], [-7, -76], [7, -75], [-7, 21], [38, -46]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
+  for (let i = 0; i < 9; i++) { palm(p, -37 - i % 3, 40 - i * 17, 9 + i % 3); palm(p, 49 + i % 3, 36 - i * 17, 9 + i % 3); }
+  [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [22, -38], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
+
+  // Laterite wall around the village. The invisible part is taller, so it cannot be jumped.
+  const { x0, x1, z0, z1 } = BOUNDS, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  for (const x of [x0, x1]) box(p, x, .7, cz, .7, 1.4, z1 - z0, C.laterite);
+  for (const z of [z0, z1]) {
+    box(p, (x0 - 5.6) / 2, .7, z, -5.6 - x0, 1.4, .7, C.laterite); box(p, (x1 + 5.6) / 2, .7, z, x1 - 5.6, 1.4, .7, C.laterite);
+    for (let i = 0; i < 8; i++) box(p, -4.9 + i * 1.4, 1.2, z, 1.4, .3, .25, i % 2 ? 0xc8402a : 0xfafafa);
+  }
+
+  const people = [
+    [{ shirt: 0xe8e2cf, mundu: true, skin: 0x8f5a38 }, -7, .3, -5.6, -1.2], [{ shirt: 0x9b2f5c, sari: 0x2c8c74 }, 6.9, .3, -12.6, -1.3],
+    [{ shirt: 0x2d8a74, sari: 0xf8efd8, skin: 0xd19a6b }, 6.6, 0, -53, 1.2], [{ shirt: 0x3a8f5a, mundu: true, skin: 0x8f5a38 }, -11.6, .3, -50.6, PI / 2]
+  ];
+  for (const [look, x, y, z, rot] of people) {
+    const c = new Character(look);
+    c.root.position.set(x, y, z); c.root.rotation.y = rot;
+    scene.add(c.root);
+    solid(box(p, x, y + 1.5, z, .8, 3, .8, 0), 'post').userData.hidden = true;
+  }
+
+  const solids = colliders(p), wall = (ax, az, bx, bz) => solids.push({ min: new T.Vector3(ax, -1, az), max: new T.Vector3(bx, 60, bz), camera: false });
+  wall(x0 - 3, z0, x0 + .4, z1); wall(x1 - .4, z0, x1 + 3, z1); wall(x0, z0 - 3, x1, z0 + .4); wall(x0, z1 - .4, x1, z1 + 3);
+  p.traverse(m => { if (m.userData.hidden) delete m.userData.color; });
+  scene.add(bake(p, 32));
+  return solids;
+}

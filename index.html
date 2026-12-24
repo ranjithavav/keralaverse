@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#12352b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>KeralaVerse</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game" aria-label="KeralaVerse game"></canvas>
+
+<div id="hud" hidden>
+  <div id="places" class="panel">Places found <b id="count">0/6</b></div>
+  <button id="full" class="panel" hidden>Full screen</button>
+  <div id="toast" class="panel" role="status"></div>
+  <div id="keys" class="panel">WASD to walk, Shift to run, Space to jump, drag to look</div>
+  <div id="stick"><i></i></div>
+  <button id="jump">Jump</button>
+</div>
+
+<main id="start">
+  <h1>KeralaVerse</h1>
+  <p lang="ml">കേരളവേഴ്സ്</p>
+  <p id="message">Explore Payyur village and find all six places.</p>
+  <button id="play" disabled>Loading</button>
+</main>
+<script type="module" src="js/main.js"></script>
+<script>
+  // Shown if the game files or the 3D library cannot load.
+  setTimeout(() => {
+    if (!window.gameReady && !window.gameError) document.getElementById('message').textContent = 'Still loading. Check your internet connection, or reload the page.';
+  }, 12000);
+</script>
+</body>
+</html>
