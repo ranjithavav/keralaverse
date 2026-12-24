@@ -6,12 +6,33 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 button { font: inherit; border: 0; cursor: pointer; touch-action: none; }
 button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
 
-#start { position: fixed; left: calc(24px + var(--l)); top: 50%; transform: translateY(-50%); width: min(380px, calc(100% - 48px - var(--l) - var(--r))); background: var(--cream); border-radius: 14px; padding: 26px 28px; }
+#start { position: fixed; left: calc(24px + var(--l)); top: 50%; transform: translateY(-50%); width: min(380px, calc(100% - 48px - var(--l) - var(--r))); background: var(--cream); border-radius: 14px; padding: 26px 28px; max-height: calc(100% - 20px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 #start h1 { font-size: 38px; line-height: 1.1; color: var(--green); }
-#start [lang=ml] { color: var(--red); font-size: 20px; }
+#start > [lang=ml] { color: var(--red); font-size: 20px; }
 #message { margin: 12px 0 18px; line-height: 1.5; font-weight: 500; color: #59695f; }
 #play { background: var(--red); color: #fff; font-size: 18px; min-height: 50px; padding: 0 34px; border-radius: 10px; }
-#play:disabled { background: #6f7f76; cursor: default; }
+#progress { margin: -6px 0 16px; color: var(--green); line-height: 1.4; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row button { min-height: 50px; padding: 0 20px; border-radius: 10px; background: #e6ece2; color: #1d2b24; }
+.row #play, .row #look-done { background: var(--red); color: #fff; }
+.small { margin-top: 14px; padding-top: 14px; border-top: 1px solid #dde3d8; }
+.small button { min-height: 44px; padding: 0 14px; font-size: 14px; }
+#lang { display: flex; border-radius: 10px; overflow: hidden; }
+#lang button { border-radius: 0; }
+#start #lang [lang=ml] { color: inherit; font-size: 14px; }
+#start #lang [aria-pressed=true] { background: var(--green); color: #fff; }
+
+/* Choosing a look */
+#look { position: fixed; right: calc(24px + var(--r)); top: 50%; transform: translateY(-50%); width: min(400px, 48%); max-height: calc(100% - 32px); display: flex; flex-direction: column; background: var(--cream); border-radius: 14px; padding: 18px 20px; }
+#look h2 { color: var(--green); font-size: 22px; margin-bottom: 6px; }
+#look h3 { font-size: 14px; color: #59695f; margin: 8px 0 6px; }
+#rows { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 0 4px 10px; margin: 0 -4px 10px; }
+#rows * { touch-action: pan-y; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.picks button { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; background: #e6ece2; color: #1d2b24; font-size: 14px; }
+.picks [aria-pressed=true] { background: var(--green); color: #fff; }
+.picks .swatch { width: 44px; padding: 0; border: 2px solid #0002; }
+.picks .swatch[aria-pressed=true] { border: 4px solid var(--cream); box-shadow: 0 0 0 3px var(--green); }
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
 .panel { position: absolute; background: #12352be8; color: #fff; border-radius: 10px; padding: 10px 14px; }
@@ -20,10 +41,9 @@ button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
 #xp { height: 6px; border-radius: 6px; background: #ffffff33; overflow: hidden; }
 #xp i { display: block; height: 100%; width: 0; background: #ffd15c; }
 #sky { top: calc(140px + var(--t)); left: calc(14px + var(--l)); padding: 6px 12px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
-#mute { top: calc(172px + var(--t)); right: calc(14px + var(--r)); min-height: 44px; font-size: 13px; pointer-events: auto; }
+#menu { top: calc(172px + var(--t)); right: calc(14px + var(--r)); min-height: 44px; min-width: 64px; pointer-events: auto; }
 .panel b { color: #ffd15c; }
 #map { position: absolute; top: calc(14px + var(--t)); right: calc(14px + var(--r)); width: 150px; height: 150px; border-radius: 10px; border: 4px solid var(--green); }
-#full { top: calc(224px + var(--t)); right: calc(14px + var(--r)); min-height: 44px; pointer-events: auto; }
 #job { top: calc(14px + var(--t)); left: 50%; transform: translateX(-50%); width: 320px; text-align: center; }
 #task { font-size: 17px; }
 #facts { display: flex; justify-content: center; gap: 20px; margin-top: 4px; font-variant-numeric: tabular-nums; }
@@ -43,24 +63,30 @@ button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: #fff; }
 .touch #jump, .touch #horn { display: block; width: 92px; height: 92px; right: calc(28px + var(--r)); bottom: calc(36px + var(--b)); background: #c8402ae0; color: #fff; font-size: 17px; pointer-events: auto; }
 #jump.down, #horn.down { background: #97301f; }
-.touch #act { left: auto; transform: none; right: calc(28px + var(--r)); bottom: calc(142px + var(--b)); width: 92px; padding: 0 4px; }
+.touch #act { left: auto; transform: none; right: calc(28px + var(--r)); bottom: calc(142px + var(--b)); min-width: 92px; padding: 0 10px; white-space: nowrap; }
 .touch #speed { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--b)); min-width: 88px; padding: 6px 8px; }
 .touch #map { width: 112px; height: 112px; }
-.touch #mute { top: calc(134px + var(--t)); padding: 8px 10px; }
-.touch #full { top: calc(186px + var(--t)); font-size: 13px; padding: 8px 10px; }
+.touch #menu { top: calc(134px + var(--t)); padding: 8px 10px; }
 @media (orientation: portrait) and (max-width: 700px) {
   #job { top: calc(240px + var(--t)); width: calc(100% - 28px); max-width: 360px; }
   #toast { top: calc(340px + var(--t)); width: max-content; }
+  #start { left: 50%; top: auto; bottom: calc(14px + var(--b)); transform: translateX(-50%); width: calc(100% - 28px); max-width: 460px; padding: 20px 22px; }
+  #start h1 { font-size: 32px; }
+  #message { margin: 8px 0 14px; }
+  #look { left: 50%; right: auto; top: auto; bottom: calc(14px + var(--b)); transform: translateX(-50%); width: calc(100% - 28px); max-width: 460px; max-height: 54%; }
 }
 @media (max-height: 420px) {
   .touch #act { right: calc(134px + var(--r)); bottom: calc(58px + var(--b)); }
   #job { width: 290px; }
-  .touch #full { top: calc(134px + var(--t)); right: calc(100px + var(--r)); }
 }
-@media (max-height: 420px) { #start { padding: 18px 24px; } #start h1 { font-size: 30px; } #message { margin: 8px 0 12px; } }
+@media (max-height: 420px) {
+  #start { padding: 16px 22px; width: min(440px, 62%); } #start h1 { font-size: 28px; } #start > [lang=ml] { margin-bottom: 12px; }
+  #start:has(#options:not([hidden])) #message { display: none; }
+  #progress { margin: 0 0 12px; font-size: 14px; }
+}
 
 /* Chaya kada */
-.working #act, .working #job, .working #toast, .working #level, .working #sky, .working #mute, .working #map, .working #full, .working #keys, .working #stick, .working #jump { display: none !important; }
+.working #act, .working #job, .working #toast, .working #level, .working #sky, .working #menu, .working #map, .working #keys, .working #stick, .working #jump { display: none !important; }
 #orders { position: absolute; inset: 0; }
 .order { position: absolute; left: 0; top: 0; min-width: 84px; padding: 7px 9px 8px; border-radius: 10px; background: var(--cream); color: #1d2b24; font-size: 13px; pointer-events: auto; will-change: transform; }
 .order div { display: flex; justify-content: center; gap: 1px; margin: 2px 0 5px; }
@@ -114,3 +140,10 @@ button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
 #m-list em { font-style: normal; flex: none; color: #59695f; font-weight: 500; }
 #m-list .done em { color: #1f7e3f; } #m-list .now em { color: var(--red); }
 @media (max-height: 420px) { .sheet { padding: 14px 18px 8px; bottom: calc(10px + var(--b)); } .sheet p { margin: 4px 0 10px; } }
+
+/* Malayalam words are longer */
+:lang(ml) #act, :lang(ml) #jump, :lang(ml) #horn { font-size: 14px; line-height: 1.25; }
+:lang(ml) #stations button { font-size: 12px; }
+:lang(ml) #task, :lang(ml) #toast { font-size: 16px; }
+:lang(ml) #keys { font-size: 13px; }
+@media (max-width: 350px) { :lang(ml) #stations button { font-size: 10px; } }

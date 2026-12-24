@@ -11,10 +11,10 @@ export const PLACES = [
 export const SPAWN = { x: -1.2, z: 10 };
 export const PADDIES = [[20, -1, 21, 15], [28, -19, 22, 15], [20, 17, 21, 15], [41, 28, 14, 22], [40, -82, 16, 18]];
 export const POND = [32, -58, 12, 12];
-// x, z, direction it faces, wall colour, two floors
+// x, z, direction it faces, wall colour, two floors, name on the front
 export const HOUSES = [
-  [-14, 28, 1, 0xdfeee6], [-14, 14, 1, 0xf3dfc0], [-13.5, -20, 1, C.cream], [-14, -37, 1, 0xdfeee6, true], [-14, -68, 1, 0xf6d9c4], [-14, -84, 1, C.cream],
-  [13.5, 33, -1, 0xf6d9c4], [13.5, -33, -1, 0xf3dfc0], [13.5, -67, -1, 0xdfeee6], [13.5, -84, -1, C.cream, true],
+  [-14, 28, 1, 0xdfeee6, false, "Shivani's home"], [-14, 14, 1, 0xf3dfc0, false, "Adhu's home"], [-13.5, -20, 1, C.cream, false, "Ishani's home"], [-14, -37, 1, 0xdfeee6, true], [-14, -68, 1, 0xf6d9c4], [-14, -84, 1, C.cream],
+  [13.5, 33, -1, 0xf6d9c4], [13.5, -33, -1, 0xf3dfc0, false, "Achu's home"], [13.5, -67, -1, 0xdfeee6], [13.5, -84, -1, C.cream, true],
   [68, 32, -1, C.cream], [68, 14, -1, 0xdfeee6], [68, -60, -1, 0xf3dfc0, true], [68, -80, -1, 0xf6d9c4]
 ];
 export const SHOPS = [[-10.5, -4], [-10.5, -52], [10.5, -51]];
@@ -85,7 +85,7 @@ function hip(p, x, y, z, w, h, d) {
   g.rotateY(PI / 4); g.scale(w, h, d); g.computeVertexNormals();
   return add(p, g, C.tile, x, y + h / 2, z);
 }
-function house(p, x, z, rot, wall = C.cream, two = false) {
+function house(scene, p, x, z, rot, wall = C.cream, two = false, name = '') {
   const g = group(p, x, 0, z, rot);
   solid(box(g, 0, .3, .6, 10.4, .6, 9.4, 0x9c4a35));
   solid(box(g, 0, 2.6, -.6, 8.6, 4.2, 6, wall));
@@ -101,6 +101,7 @@ function house(p, x, z, rot, wall = C.cream, two = false) {
     box(g, k, 2.6, 2.45, 1.5, 1.5, .12, C.wood); box(g, k, 2.6, 2.52, 1.2, 1.2, .05, GLASS); box(g, k, 2.6, 2.56, .08, 1.2, .05, C.wood);
   }
   solid(box(g, 0, .15, 5.7, 2.6, .3, .9, 0xb35a42), 'post');
+  if (name) { box(g, 0, 4.5, 5.35, 5.3, 1.15, .12, C.wood); sign(scene, g, [name], 0, 4.5, 5.43, 5, .9, '#fffdf6', '#7a1f14'); }
 }
 function shop(scene, p, x, z, rot, wall, title, bg, stock) {
   const g = group(p, x, 0, z, rot);
@@ -150,7 +151,7 @@ export function bus(scene, p) {
   solid(box(g, 0, 2, 0, 4.3, 2.2, 13, 0xc8402a)); solid(box(g, 0, 3.9, 0, 4.24, 1.7, 12.9, 0x23404a)); solid(box(g, 0, 5, 0, 4.4, .7, 13.1, C.cream)); box(g, 0, 2.65, 0, 4.36, .3, 13.06, 0xf5bd1f);
   for (const k of [-1, 1]) for (let i = 0; i < 8; i++) box(g, k * 2.1, 3.9, -5.9 + i * 1.68, .12, 1.75, .24, C.cream);
   for (const k of [-2.02, 0, 2.02]) box(g, k, 3.9, 6.44, .18, 1.7, .1, C.cream);
-  sign(scene, g, ['പയ്യൂർ  Payyur'], 0, 5, 6.58, 3.6, .62, '#14213d', '#ffd15c');
+  sign(scene, g, ['KSRTC'], 0, 5, 6.58, 3.6, .62, '#14213d', '#ffd15c');
   for (const k of [-1.5, 1.5]) cyl(g, k, 1.7, 6.5, .3, .12, 0xfff3c4).rotation.x = PI / 2;
   box(g, 0, 1.05, 6.5, 4.3, .4, .3, 0x33383d); box(g, 0, 1.9, 6.52, 1.8, .5, .06, 0x33383d);
   for (const k of [-1, 1]) for (const j of [-4, 4]) wheel(g, k * 1.9, .8, j, .8, .6);
@@ -209,7 +210,7 @@ export function buildVillage(scene, phone) {
   scene.add(ground);
 
   const L = PI / 2;
-  for (const [x, z, face, wall, two] of HOUSES) house(p, x, z, face * L, wall, two);
+  for (const [x, z, face, wall, two, name] of HOUSES) house(scene, p, x, z, face * L, wall, two, name);
   school(scene, p, 68, -14, -L);
   shop(scene, p, -10.5, -4, L, 0x2f9a92, ['ചായക്കട', 'Chaya Kada'], '#f4c430', teaStock);
   shop(scene, p, -10.5, -52, L, 0x86b35a, ['പച്ചക്കറി', 'Vegetables'], '#24633a', vegStock);

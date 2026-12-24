@@ -12,75 +12,86 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
 <body>
-<canvas id="game" aria-label="KeralaVerse game"></canvas>
+<canvas id="game" data-label="ui.game"></canvas>
 
 <div id="hud" hidden>
-  <div id="purse" class="panel"><b id="coins">200</b> coins</div>
-  <button id="level" class="panel" aria-label="Level and missions"><span>Level <b id="lv">1</b></span><span id="xp"><i></i></span><span>Missions <b id="count">0/10</b></span></button>
+  <div id="purse" class="panel"><b id="coins">200</b> <span data-t="ui.coins"></span></div>
+  <button id="level" class="panel" data-label="ui.levelLabel"><span><span data-t="ui.level"></span> <b id="lv">1</b></span><span id="xp"><i></i></span><span><span data-t="ui.missions"></span> <b id="count">0/10</b></span></button>
   <div id="sky" class="panel"></div>
-  <button id="mute" class="panel">Sound on</button>
-  <canvas id="map" aria-label="Map"></canvas>
+  <button id="menu" class="panel" data-t="ui.menu"></button>
+  <canvas id="map" data-label="ui.map"></canvas>
   <div id="job" class="panel" hidden><div id="task"></div><div id="facts"><span id="far"></span><span id="time"></span><b id="fare"></b></div><div id="bar"><i></i></div></div>
-  <button id="full" class="panel" hidden>Full screen</button>
   <div id="toast" class="panel" role="status"></div>
-  <div id="keys" class="panel">WASD to walk, Shift to run, Space to jump, drag to look</div>
+  <div id="keys" class="panel"></div>
   <div id="stick"><i></i></div>
-  <div id="speed" class="panel" hidden><b>0</b> km/h</div>
+  <div id="speed" class="panel" hidden><b>0</b> <span data-t="ui.kmh"></span></div>
   <div id="orders" hidden></div>
   <div id="kada" hidden>
     <div id="shift" class="panel"><span id="clock"></span><span id="served"></span><b id="earned"></b></div>
-    <button id="quit">Stop</button>
+    <button id="quit" data-t="tea.stop"></button>
     <div id="advice" class="panel" role="status"></div>
     <div id="bench">
-      <div id="tray" aria-label="Tray"></div>
+      <div id="tray" data-label="tea.tray"></div>
       <div id="stations">
-        <button id="boil"><b>Boil</b></button>
-        <button id="chaya"><b>Chaya</b></button>
-        <button id="black"><b>Black tea</b></button>
-        <button id="snack"><b>Fry snacks</b></button>
+        <button id="boil"><b data-t="tea.boil"></b></button>
+        <button id="chaya"><b data-t="tea.chaya"></b></button>
+        <button id="black"><b data-t="tea.black"></b></button>
+        <button id="snack"><b data-t="tea.fry"></b></button>
       </div>
-      <p id="shop-keys">1 to 4 for tea and snacks (hold 2 or 3 to pour), A, S or D to serve</p>
+      <p id="shop-keys" data-t="tea.keys"></p>
     </div>
   </div>
-  <button id="act" hidden>Drive</button>
-  <button id="horn" hidden>Horn</button>
-  <button id="jump">Jump</button>
+  <button id="act" hidden></button>
+  <button id="horn" hidden data-t="ui.horn"></button>
+  <button id="jump" data-t="ui.jump"></button>
 </div>
 
 <section id="talk" class="sheet" hidden aria-labelledby="who">
   <h2 id="who"></h2>
   <p id="words"></p>
   <button id="yes"></button>
-  <button id="no">Not now</button>
+  <button id="no" data-t="mission.notNow"></button>
 </section>
 
 <section id="missions" class="sheet" hidden aria-labelledby="m-title">
-  <h2 id="m-title">Missions</h2>
+  <h2 id="m-title" data-t="ui.missions"></h2>
   <p id="m-level"></p>
   <ol id="m-list" class="scroll"></ol>
-  <button id="m-close">Close</button>
-  <button id="m-drop">Give up this mission</button>
+  <button id="m-close" data-t="mission.close"></button>
+  <button id="m-drop" data-t="mission.drop"></button>
 </section>
 
 <section id="summary" hidden aria-labelledby="sum-title">
-  <h2 id="sum-title">Shift finished</h2>
+  <h2 id="sum-title" data-t="tea.over_"></h2>
   <p id="sum-coins"></p>
   <p id="sum-more"></p>
-  <button id="again">Work again</button>
-  <button id="done">Leave the shop</button>
+  <button id="again" data-t="tea.again"></button>
+  <button id="done" data-t="tea.leave"></button>
 </section>
 
-<main id="start">
+<main id="start" class="scroll">
   <h1>KeralaVerse</h1>
   <p lang="ml">കേരളവേഴ്സ്</p>
-  <p id="message">Meet the people of Payyur, help them with missions, drive the auto and serve tea.</p>
-  <button id="play" disabled>Loading</button>
+  <p id="message">Loading. തുറക്കുന്നു.</p>
+  <p id="progress" hidden></p>
+  <div class="row"><button id="play" hidden data-t="ui.play"></button><button id="dress" hidden data-t="ui.character"></button></div>
+  <div class="row small" id="options" hidden>
+    <div id="lang" role="group" data-label="ui.language"><button data-lang="en" lang="en">English</button><button data-lang="ml" lang="ml">മലയാളം</button></div>
+    <button id="mute"></button>
+    <button id="full" hidden></button>
+  </div>
 </main>
+
+<section id="look" hidden aria-labelledby="look-title">
+  <h2 id="look-title" data-t="ui.character"></h2>
+  <div id="rows" class="scroll"></div>
+  <div class="row"><button id="look-done" data-t="look.done"></button><button id="look-random" data-t="look.random"></button></div>
+</section>
 <script type="module" src="js/main.js"></script>
 <script>
   // Shown if the game files or the 3D library cannot load.
   setTimeout(() => {
-    if (!window.gameReady && !window.gameError) document.getElementById('message').textContent = 'Still loading. Check your internet connection, or reload the page.';
+    if (!window.gameReady && !window.gameError) document.getElementById('message').textContent = 'Still loading. Check your internet connection, or reload the page. ഇന്റർനെറ്റ് ഉണ്ടോ എന്ന് നോക്കൂ, അല്ലെങ്കിൽ പേജ് വീണ്ടും തുറക്കൂ.';
   }, 12000);
 </script>
 </body>

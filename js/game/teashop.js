@@ -1,9 +1,9 @@
 // Rules of the chaya kada: no graphics here, so a whole shift can be tested on its own.
 // Tuned for about 150 coins a shift. Change the numbers here to rebalance the job.
 export const MENU = {
-  chaya: { name: 'chaya', price: 3, pour: true },
-  black: { name: 'black tea', price: 2, pour: true },
-  snack: { name: 'pazhampori', price: 3 }
+  chaya: { price: 3, pour: true },
+  black: { price: 2, pour: true },
+  snack: { price: 3 }
 };
 export const SHIFT = 180, TRAY = 4, POT = 6, PLATE = 4, SWEET = [.66, .9];
 const BOIL = 4, FRY = 5, FILL = 1.5, WEAK = .3, TIP = 3, LAST_CALL = 14;

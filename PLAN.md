@@ -4,7 +4,7 @@ A 3D game set in a Kerala village that runs in the browser. Players drive an aut
 
 This plan adapts the *KeralaVerse Game Development Blueprint*, which was written for the Roblox platform, to HTML and JavaScript.
 
-**Status:** phases 1 to 4 are built. You can walk around the village, talk to its ten people and finish their missions, work as an auto driver and run the chaya kada, on a phone or a computer.
+**Status:** phases 1 to 5 are built. You can choose how your character looks, walk around the village, finish missions for its ten people, work as an auto driver and run the chaya kada, in English or Malayalam, on a phone or a computer.
 
 > The screenshots below are concept images. They show where the game is heading, including parts that are not built yet.
 
@@ -126,13 +126,13 @@ js/net/               Rooms and player syncing
 js/storage.js         Save and load (export comes later)
 js/game/autojob.js    Auto job, with its fares and times at the top
 js/game/teashop.js    Chaya kada rules, with its prices and times at the top
-js/game/missions.js   The ten villagers and missions, with their words and rewards
-data/lang/en.json     English text
-data/lang/ml.json     Malayalam text
+js/game/missions.js   The ten villagers and missions, with their places and rewards
+js/lang/en.js         All the English text
+js/lang/ml.js         All the Malayalam text
 lib/                  Any libraries or fonts we decide to host ourselves
 ```
 
-Missions live in one file, `js/game/missions.js`. In phase 5 all text moves to language files.
+All text lives in the two language files, so wording can be changed without touching the rest of the code.
 
 ## Build order
 
@@ -144,7 +144,7 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 | 2. Auto driver (built) | Driving, passengers, route, timer, coins, saving | You can finish trips, and your coins survive a reload |
 | 3. Chaya kada (built) | Orders, making tea, serving, customer patience | You can run a full shift |
 | 4. Living village (built) | Villagers, missions, levels, buses, weather, day and night, sound | All 10 missions can be finished |
-| 5. Home, avatar and language | Home screen, avatar choices, Malayalam | The whole game can be played in either language |
+| 5. Home, avatar and language (built) | Home screen, avatar choices, Malayalam | The whole game can be played in either language |
 | 6. Friends | Room codes, other players, names, chat | Two people on different networks can play together |
 | 7. Onam | Pookalam contest | Two teams can finish a contest |
 | 8. More to do | Farming, houses to buy and decorate, then a second region | Decided after people have played phases 1 to 7 |

@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { bake, box, cyl } from '../engine/shapes.js';
+import { getLang, t } from '../lang/index.js';
 import { Character } from '../player/character.js';
-import { MENU, POT, SWEET, TRAY } from './teashop.js';
+import { POT, SWEET, TRAY } from './teashop.js';
 
 const FRONT = -8, SPOTS = [-6.6, -4.6, -2.45], AWAY = -3.4, $ = id => document.getElementById(id);
 const ICONS = {
@@ -11,7 +12,7 @@ const ICONS = {
   pot: '<path d="M7 13h17v11a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4z" fill="#d99a2b"/><path d="M24 16h4v7h-4M10 13V9h11v4" fill="none" stroke="#d99a2b" stroke-width="2.5"/>'
 };
 const icon = k => `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">${ICONS[k]}</svg>`;
-const say = order => [...new Set(order)].map(k => `${order.filter(x => x === k).length} ${MENU[k].name}`).join(', ');
+const say = order => [...new Set(order)].map(k => `${order.filter(x => x === k).length} ${t(`menu.${k}`)}`).join(', ');
 
 export class TeaShopView {
   constructor(scene, shop, people, sounds) {
@@ -64,22 +65,22 @@ export class TeaShopView {
     return bake(g);
   }
 
-  boil() { if (this.shop.boil()) this.sounds.tap(); else if (this.shop.pot) this.hint('There is still tea in the pot'); }
+  boil() { if (this.shop.boil()) this.sounds.tap(); else if (this.shop.pot) this.hint(t('tea.still')); }
   snack() {
     const s = this.shop;
     if (s.snack()) this.sounds.tap();
-    else if (!s.frying && s.tray.length >= TRAY) this.hint('The tray is full. Tap a customer to serve');
+    else if (!s.frying && s.tray.length >= TRAY) this.hint(t('tea.full'));
   }
   pour(kind) {
     const s = this.shop;
     if (s.pour(kind)) return;
-    if (!s.pot) this.hint(s.boiling ? 'Wait for the tea to boil' : 'Boil the tea first');
-    else if (s.tray.length >= TRAY) this.hint('The tray is full. Tap a customer to serve');
+    if (!s.pot) this.hint(t(s.boiling ? 'tea.wait' : 'tea.first'));
+    else if (s.tray.length >= TRAY) this.hint(t('tea.full'));
   }
   release(kind) { if (this.shop.pouring?.kind === kind) this.shop.release(); }
   give(i) {
     const c = this.shop.slots[i];
-    if (c?.state === 'wait' && !this.shop.serve(i)) { this.hint(`${c.name} wants ${say(c.need)}`); this.bubbles[i].classList.remove('no'); void this.bubbles[i].offsetWidth; this.bubbles[i].classList.add('no'); }
+    if (c?.state === 'wait' && !this.shop.serve(i)) { this.hint(t('tea.wants', { name: t(`names.${c.name}`), list: say(c.need) })); this.bubbles[i].classList.remove('no'); void this.bubbles[i].offsetWidth; this.bubbles[i].classList.add('no'); }
   }
   hint(text) { this.message = text; this.until = performance.now() + 2200; }
   // On a first shift, always say what to do next.
@@ -87,13 +88,13 @@ export class TeaShopView {
     const s = this.shop;
     if (performance.now() < this.until) return this.message;
     if (!this.learn || s.served >= 2) return '';
-    if (s.boiling) return 'The tea is boiling';
-    if (s.pouring) return 'Let go in the green';
+    if (s.boiling) return t('tea.tipBoiling');
+    if (s.pouring) return t('tea.tipGreen');
     const waiting = s.slots.find(c => c?.state === 'wait');
-    if (waiting && waiting.need.some(k => s.tray.some(t => t.kind === k))) return `Tap ${waiting.name} to serve`;
-    if (!s.pot) return 'Tap Boil to make tea';
-    if (waiting && waiting.need[0] === 'snack') return s.plate ? 'Tap Pazhampori to take one' : 'Tap Pazhampori to fry some';
-    return waiting ? `Hold ${waiting.need[0] === 'black' ? 'Black tea' : 'Chaya'} to pour` : 'A customer is coming';
+    if (waiting && waiting.need.some(k => s.tray.some(x => x.kind === k))) return t('tea.tipServe', { name: t(`names.${waiting.name}`) });
+    if (!s.pot) return t('tea.tipBoil');
+    if (waiting && waiting.need[0] === 'snack') return t(s.plate ? 'tea.tipTake' : 'tea.tipFry');
+    return t(!waiting ? 'tea.tipComing' : waiting.need[0] === 'black' ? 'tea.tipBlack' : 'tea.tipChaya');
   }
 
   start(learn) { this.worktop.visible = true; this.learn = learn; this.until = 0; $('kada').hidden = false; $('orders').hidden = false; document.body.classList.add('working'); }
@@ -140,12 +141,12 @@ export class TeaShopView {
       if (b.hidden) return;
       v.set(x, 3.75, SPOTS[i]).project(camera);
       b.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${Math.max(140, (1 - v.y) / 2 * innerHeight)}px) translate(-50%, -100%)`;
-      const look = c.state === 'wait' ? c.need.join() : c.state;
+      const look = getLang() + (c.state === 'wait' ? c.need.join() : c.state), name = t(`names.${c.name}`);
       if (b.dataset.look !== c.name + look) {
         b.dataset.look = c.name + look;
         b.classList.toggle('end', c.state !== 'wait');
-        b.innerHTML = c.state === 'wait' ? `<span>${c.name}</span><div>${c.need.map(icon).join('')}</div><i><u></u></i>` : `<span>${c.state === 'happy' ? 'Thank you' : 'Too slow'}</span>`;
-        b.setAttribute('aria-label', c.state === 'wait' ? `Serve ${c.name}: ${say(c.need)}` : b.textContent);
+        b.innerHTML = c.state === 'wait' ? `<span>${name}</span><div>${c.need.map(icon).join('')}</div><i><u></u></i>` : `<span>${t(c.state === 'happy' ? 'tea.thanks' : 'tea.slow')}</span>`;
+        b.setAttribute('aria-label', c.state === 'wait' ? t('tea.serve', { name, list: say(c.need) }) : b.textContent);
       }
       if (c.state === 'wait') {
         const left = c.patience / c.max, bar = b.querySelector('u');
@@ -165,11 +166,11 @@ export class TeaShopView {
 
     const left = Math.max(0, Math.ceil(s.time));
     $('clock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    $('served').textContent = `${s.served} served`;
-    $('earned').textContent = `${s.earned} coins`;
-    const text = (id, t) => { const e = $(id).querySelector('b'); if (e.textContent !== t) e.textContent = t; };
-    text('boil', s.boiling ? 'Boiling' : s.pot ? `${s.pot} of ${POT} left` : 'Boil');
-    text('snack', s.frying ? 'Frying' : s.plate ? `Pazhampori ${s.plate}` : 'Fry snacks');
+    $('served').textContent = t('tea.served', { n: s.served });
+    $('earned').textContent = t('ui.nCoins', { n: s.earned });
+    const text = (id, words) => { const e = $(id).querySelector('b'); if (e.textContent !== words) e.textContent = words; };
+    text('boil', s.boiling ? t('tea.boiling') : s.pot ? t('tea.left', { n: s.pot, all: POT }) : t('tea.boil'));
+    text('snack', s.frying ? t('tea.frying') : s.plate ? t('tea.plate', { n: s.plate }) : t('tea.fry'));
     $('boil').style.setProperty('--done', s.boiling ? s.boilDone : 0); $('snack').style.setProperty('--done', s.frying ? s.fryDone : 0);
     $('boil').classList.toggle('call', !s.pot && !s.boiling);
     for (const kind of ['chaya', 'black']) {
@@ -178,11 +179,11 @@ export class TeaShopView {
       if (on) b.querySelector('i').style.height = `${Math.min(1, s.pouring.level) * 95}%`;
     }
     this.tray.forEach((b, i) => {
-      const t = s.tray[i], look = t ? t.kind + t.good : '';
+      const item = s.tray[i], look = getLang() + (item ? item.kind + item.good : '');
       if (b.dataset.look === look) return;
-      b.dataset.look = look; b.disabled = !t;
-      b.innerHTML = t ? icon(t.kind) : ''; b.classList.toggle('good', !!t?.good);
-      b.setAttribute('aria-label', t ? `Throw away ${MENU[t.kind].name}` : 'Empty tray space');
+      b.dataset.look = look; b.disabled = !item;
+      b.innerHTML = item ? icon(item.kind) : ''; b.classList.toggle('good', !!item?.good);
+      b.setAttribute('aria-label', item ? t('tea.bin', { item: t(`menu.${item.kind}`) }) : t('tea.empty'));
     });
     const tip = this.advice();
     $('advice').hidden = !tip; if (tip && $('advice').textContent !== tip) $('advice').textContent = tip;

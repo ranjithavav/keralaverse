@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { t } from '../lang/index.js';
 
 // A full day takes about ten minutes. Nights pass faster than days.
 const DAY = 14.5 / 420, NIGHT = 9.5 / 150;
@@ -26,8 +27,7 @@ export class Sky {
   }
   get night() { return 1 - ramp(this.hour, 5, 6.8) * (1 - ramp(this.hour, 18, 19.4)); }
   get label() {
-    const h = Math.floor(this.hour), m = Math.floor((this.hour % 1) * 6) * 10;
-    return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}, ${this.wet > .4 ? 'rain' : this.night > .6 ? 'night' : 'clear'}`;
+    return t('ui.clock', { h: Math.floor(this.hour), m: String(Math.floor((this.hour % 1) * 6) * 10).padStart(2, '0'), wet: this.wet > .4, night: this.night > .6 });
   }
   update(dt, x, z) {
     this.hour = (this.hour + dt * (this.hour > 5 && this.hour < 19.5 ? DAY : NIGHT)) % 24;

@@ -8,31 +8,38 @@ import { MISSIONS, Missions, VILLAGERS, levelOf, xpFor } from './game/missions.j
 import { TeaShop } from './game/teashop.js';
 import { TeaShopView } from './game/teashop-view.js';
 import { Villagers } from './game/villagers.js';
+import { getLang, setLang, t } from './lang/index.js';
 import { Auto } from './player/auto.js';
 import { Character } from './player/character.js';
+import { CHOICES, COLOR, SKIN, surprise, tidy, wear } from './player/look.js';
 import { load, save } from './storage.js';
 import { Sky } from './world/sky.js';
 import { Buses } from './world/traffic.js';
 import { PLACES, SPAWN, buildVillage, bus, isWet } from './world/village.js';
 
 const $ = id => document.getElementById(id), play = $('play'), canvas = $('game');
+// Where the character stands while you choose a look, and the order of the choices.
+const MIRROR = { x: 8, z: 11 }, ORDER = ['clothes', 'color', 'skin', 'hair', 'face', 'extra'];
 const phone = matchMedia('(pointer: coarse)').matches;
 
-function fail(text) { window.gameError = true; $('start').hidden = false; $('message').textContent = text; play.hidden = true; }
+function fail(text) { window.gameError = true; $('start').hidden = false; $('look').hidden = true; $('message').textContent = text; play.hidden = $('dress').hidden = $('options').hidden = true; }
 
 function start() {
+  const data = load(); setLang(data.lang);
+  const name = id => t(`names.${id}`);
   let renderer;
   try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-  catch { return fail('This browser cannot show 3D graphics. Try an up-to-date Chrome, Edge, Firefox or Safari.'); }
+  catch { return fail(t('ui.no3d')); }
   let scale = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = phone ? T.PCFShadowMap : T.PCFSoftShadowMap;
 
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, 1, .2, 260), data = load();
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, 1, .2, 260);
   const { solids, glow, pools } = buildVillage(scene, phone), sky = new Sky(scene, glow, pools, phone, data.hour);
   const missions = new Missions(data, missionEvent), people = new Villagers(scene, solids, missions), buses = new Buses(scene, solids, bus);
-  const body = new Walker(solids, SPAWN.x, SPAWN.z), hero = new Character();
+  const body = new Walker(solids, SPAWN.x, SPAWN.z);
+  let hero = new Character(wear(data.look));
   scene.add(hero.root);
   const auto = new Auto(solids, -2.6, -10, Math.PI);
   scene.add(auto.root);
@@ -40,12 +47,12 @@ function start() {
 
   let yaw = 0, pitch = .28, distance = 9, shown = 9, heading = Math.PI, speed = 0, viewY = 0, playing = false, lookedAt = -9, driving = false, hudAt = 0, saveWarned = false;
   const from = new T.Vector3(), to = new T.Vector3(), found = new Set(PLACES.filter(p => data.places.includes(p.name)));
-  let toastTimer;
+  let toastTimer, away = null; // away: the time and weather to come back to after the menu.
   function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 3200); }
 
   function keep() {
-    data.places = [...found].map(p => p.name); data.hour = sky.hour;
-    if (!save(data) && !saveWarned) { saveWarned = true; toast('This browser is blocking saves, so progress will be lost'); }
+    data.places = [...found].map(p => p.name); data.hour = (away ?? sky).hour;
+    if (!save(data) && !saveWarned) { saveWarned = true; toast(t('ui.noSave')); }
   }
   const showCoins = () => { $('coins').textContent = data.coins.toLocaleString('en-IN');
     const level = levelOf(data.xp), low = xpFor(level);
@@ -61,24 +68,24 @@ function start() {
     if (level > before) {
       const bonus = 25 * level;
       data.coins += bonus;
-      setTimeout(() => { sound.cheer(); toast(`Level ${level}. You get a bonus of ${bonus} coins`); }, 1500);
+      setTimeout(() => { sound.cheer(); toast(t('ui.levelUp', { level, bonus })); }, 1500);
     }
     showCoins(); keep();
   }
   function missionEvent(type, m) {
     if (type === 'finished') { sound.cheer(); earn(m.coins); return; }
     if (type === 'picked') sound.pick();
-    if (type === 'progress' && m.kind !== 'meet') toast(`${m.title}: ${missions.have()} of ${missions.need()}`);
-    if (type === 'ready' && m.kind !== 'meet') toast(`Done. Go back to ${VILLAGERS[m.from].name}`);
-    if (type === 'failed') { sound.sad(); toast(`Too slow. Ask ${VILLAGERS[m.from].name} to try again`); }
+    if (type === 'progress' && m.kind !== 'meet') toast(t('mission.step', { title: t(`story.${m.id}.title`), have: missions.have(), need: missions.need() }));
+    if (type === 'ready' && m.kind !== 'meet') toast(t('mission.back', { name: name(m.from) }));
+    if (type === 'failed') { sound.sad(); toast(t('mission.slow', { name: name(m.from) })); }
     keep();
   }
 
   const job = new AutoJob(scene, auto, {
-    board: (name, stop) => { sound.board(); toast(`${name} is going to ${stop}`); },
-    paid: ({ name, total, tip, late }) => {
+    board: (who, stop) => { sound.board(); toast(t('job.board', { name: name(who), stop: t(`stops.${stop}`) })); },
+    paid: ({ name: who, total, tip, late }) => {
       data.trips++; sound.coins();
-      toast(late ? `Late, so ${name} paid half: ${total} coins` : `${name} paid ${total} coins${tip ? `, with a ${tip} coin tip` : ''}`);
+      toast(t(late ? 'job.paidLate' : tip ? 'job.paidTip' : 'job.paid', { name: name(who), n: total, tip }));
       earn(total); missions.count('trip');
     }
   });
@@ -86,13 +93,13 @@ function start() {
   let working = false;
   const shop = new TeaShop(PEOPLE.map(([name]) => name), (type, e) => {
     if (type === 'ready' || type === 'fried') sound.ready();
-    else if (type === 'poured') { (e.good ? sound.good : sound.tap)(); kada.hint(e.good ? 'Perfect glass' : e.early ? 'A bit weak. Hold longer next time' : 'Very full. Let go sooner next time'); }
-    else if (type === 'spilled') { sound.sad(); kada.hint('Spilled. Let go in the green'); }
+    else if (type === 'poured') { (e.good ? sound.good : sound.tap)(); kada.hint(t(e.good ? 'tea.perfect' : e.early ? 'tea.weak' : 'tea.over')); }
+    else if (type === 'spilled') { sound.sad(); kada.hint(t('tea.spilled')); }
     else if (type === 'given') sound.tap();
-    else if (type === 'left') { sound.sad(); kada.hint(`${e.name} got tired of waiting`); }
+    else if (type === 'left') { sound.sad(); kada.hint(t('tea.tired', { name: name(e.name) })); }
     else if (type === 'served') {
       sound.coins(); earn(e.total); missions.count('served');
-      kada.hint(`${e.name} paid ${e.total} coins${e.tip ? `, ${e.tip} of it a tip` : ''}`);
+      kada.hint(t(e.tip ? 'tea.paidTip' : 'tea.paid', { name: name(e.name), n: e.total, tip: e.tip }));
     } else if (type === 'closed') endShift(e);
   });
   const kada = new TeaShopView(scene, shop, PEOPLE, sound);
@@ -105,8 +112,8 @@ function start() {
     const best = earned > data.bestShift;
     data.shifts++; data.bestShift = Math.max(earned, data.bestShift); keep();
     kada.stop();
-    $('sum-coins').textContent = `You earned ${earned} coins${best && data.shifts > 1 ? ', your best shift yet' : ''}`;
-    $('sum-more').textContent = `${served} served, ${lost} left waiting, ${perfect} perfect ${perfect === 1 ? 'glass' : 'glasses'}`;
+    $('sum-coins').textContent = t(best && data.shifts > 1 ? 'tea.best' : 'tea.earned', { n: earned });
+    $('sum-more').textContent = t('tea.sum', { served, lost, perfect });
     $('summary').hidden = false;
   }
   function leaveShop() {
@@ -122,9 +129,9 @@ function start() {
   function near() {
     if (driving || !body.grounded) return null;
     const p = people.nearest(body.x, body.z), list = [];
-    if (p) list.push({ id: 'person', d: p.d, v: p.v, label: 'Talk' });
-    if (nearAuto()) list.push({ id: 'auto', d: Math.hypot(body.x - auto.x, body.z - auto.z) - .8, label: 'Drive' });
-    if (job.state !== 'ride' && shopGap() < 4.2) list.push({ id: 'shop', d: shopGap(), label: 'Make tea' });
+    if (p) list.push({ id: 'person', d: p.d, v: p.v, label: 'ui.talk' });
+    if (nearAuto()) list.push({ id: 'auto', d: Math.hypot(body.x - auto.x, body.z - auto.z) - .8, label: 'ui.drive' });
+    if (job.state !== 'ride' && shopGap() < 4.2) list.push({ id: 'shop', d: shopGap(), label: 'ui.tea' });
     return list.sort((a, b) => a.d - b.d)[0] ?? null;
   }
 
@@ -133,29 +140,29 @@ function start() {
   function talk(v) {
     const said = missions.talk(v.id);
     talking = v.id; offer = said.offer; pause(true); sound.tap();
-    $('who').textContent = v.name; $('words').textContent = said.text;
-    $('yes').textContent = offer ? `Help (${offer.coins} coins)` : 'Goodbye'; $('no').hidden = !offer;
+    $('who').textContent = name(v.id); $('words').textContent = said.text;
+    $('yes').textContent = offer ? t('mission.help', { n: offer.coins }) : t('mission.bye'); $('no').hidden = !offer;
     $('talk').hidden = false; $('yes').focus({ preventScroll: true });
   }
   function endTalk(help) {
     if (!talking) return;
     talking = null; $('talk').hidden = true; pause(false); input.actions.clear();
-    if (help && offer) { missions.accept(offer.id, found.size); toast(offer.goal); if (missions.ready) toast(`Done already. Talk to ${VILLAGERS[offer.from].name} again`); }
+    if (help && offer) { missions.accept(offer.id, found.size); toast(t(`story.${offer.id}.goal`)); if (missions.ready) toast(t('mission.already', { name: name(offer.from) })); }
     offer = null;
   }
   $('yes').addEventListener('click', () => endTalk(true));
   $('no').addEventListener('click', () => endTalk(false));
 
   function showMissions() {
-    if (driving && Math.abs(auto.speed) > 2) return toast('Stop before you open the missions');
+    if (driving && Math.abs(auto.speed) > 2) return toast(t('ui.stopMissions'));
     pause(true);
     const level = levelOf(data.xp);
-    $('m-level').textContent = `Level ${level}. ${xpFor(level + 1) - data.xp} more coins earned for level ${level + 1}.`;
+    $('m-level').textContent = t('mission.next', { level, n: xpFor(level + 1) - data.xp, next: level + 1 });
     $('m-list').replaceChildren(...MISSIONS.map(m => {
       const li = document.createElement('li'), left = document.createElement('div'), note = document.createElement('small'), state = document.createElement('em');
       const done = data.done.includes(m.id), now = missions.mission === m;
-      left.textContent = m.title; note.textContent = done || now ? m.goal : `Ask ${VILLAGERS[m.from].name}`; left.append(note);
-      state.textContent = done ? 'Done' : now ? `${missions.have()} of ${missions.need()}` : level < (m.level ?? 1) ? `Level ${m.level}` : `${m.coins} coins`;
+      left.textContent = t(`story.${m.id}.title`); note.textContent = done || now ? t(`story.${m.id}.goal`) : t('mission.ask', { name: name(m.from) }); left.append(note);
+      state.textContent = done ? t('mission.done') : now ? t('ui.of', { have: missions.have(), need: missions.need() }) : level < (m.level ?? 1) ? t('mission.level', { n: m.level }) : t('ui.nCoins', { n: m.coins });
       li.className = done ? 'done' : now ? 'now' : ''; li.append(left, state);
       return li;
     }));
@@ -166,17 +173,102 @@ function start() {
   $('m-close').addEventListener('click', hideMissions);
   $('m-drop').addEventListener('click', () => { missions.drop(); hideMissions(); });
   addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (talking) endTalk(false); else if (!$('missions').hidden) hideMissions(); });
-  const showSound = () => { $('mute').textContent = data.sound ? 'Sound on' : 'Sound off'; sound.mute(!data.sound); };
+  const showSound = () => { $('mute').textContent = t(data.sound ? 'ui.soundOn' : 'ui.soundOff'); sound.mute(!data.sound); };
   $('mute').addEventListener('click', () => { data.sound = !data.sound; showSound(); keep(); $('mute').blur(); });
   showSound();
+
+  // Words that depend on what is going on. The rest are filled in by setLang.
+  const showKeys = () => { $('keys').textContent = t(driving ? 'ui.keysDrive' : 'ui.keysWalk'); };
+  function words() {
+    showKeys(); showSound();
+    $('message').textContent = t('ui.intro');
+    $('progress').hidden = !data.xp && !data.done.length;
+    $('progress').textContent = t('ui.progress', { level: levelOf(data.xp), coins: data.coins.toLocaleString('en-IN'), done: data.done.length, all: MISSIONS.length });
+    $('full').textContent = t(document.fullscreenElement ? 'ui.exitFull' : 'ui.full');
+    for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.lang === getLang());
+  }
+  $('lang').addEventListener('click', e => { const l = e.target.dataset.lang; if (l) { setLang(data.lang = l); words(); keep(); } });
+
+  // The menu always shows a sunny morning. The real time and weather come back when you play.
+  function openMenu() {
+    if (working || talking || !$('missions').hidden) return;
+    if (driving && Math.abs(auto.speed) > 2) return toast(t('ui.stopMenu'));
+    auto.speed = 0; playing = false; pause(true); $('hud').hidden = true; $('start').hidden = false;
+    if (!away) away = { hour: sky.hour, wet: sky.wet, raining: sky.raining, left: sky.left };
+    Object.assign(sky, { hour: 8.6, wet: 0, raining: false, left: 99 });
+    words(); keep();
+  }
+  function closeMenu() {
+    if (away) Object.assign(sky, away);
+    away = null;
+    $('start').hidden = true; $('hud').hidden = false; playing = true; pause(false); input.actions.clear(); play.blur(); sound.unlock();
+  }
+  $('menu').addEventListener('click', () => { $('menu').blur(); openMenu(); });
+
+  // Choosing a look. A copy of the character stands beside the paddy field while you choose.
+  let model = null, trying = null, turn = 0;
+  function tryOn(look) {
+    trying = look; model?.remove();
+    model = new Character(wear(look)); model.root.position.set(MIRROR.x, 0, MIRROR.z); scene.add(model.root);
+    for (const b of $('rows').querySelectorAll('button')) b.setAttribute('aria-pressed', String(look[b.dataset.part]) === b.dataset.value);
+  }
+  function openLook() {
+    const names = { hair: 'hairs', face: 'faces', clothes: 'outfits', extra: 'extras' };
+    $('rows').replaceChildren(...Object.keys(CHOICES).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map(part => {
+      const row = document.createElement('div'), title = document.createElement('h3'), list = document.createElement('div');
+      title.textContent = t(`look.${part}`); list.className = 'picks'; list.setAttribute('role', 'group'); list.setAttribute('aria-label', title.textContent);
+      list.append(...CHOICES[part].map((v, i) => {
+        const b = document.createElement('button');
+        b.dataset.part = part; b.dataset.value = v;
+        if (names[part]) b.textContent = t(`look.${names[part]}.${v}`);
+        else { b.className = 'swatch'; b.style.background = `#${(part === 'skin' ? SKIN : COLOR)[i].toString(16).padStart(6, '0')}`; b.setAttribute('aria-label', t('look.choice', { what: title.textContent, n: i + 1 })); }
+        b.addEventListener('click', () => tryOn({ ...trying, [part]: v }));
+        return b;
+      }));
+      row.append(title, list);
+      return row;
+    }));
+    $('start').hidden = true; $('look').hidden = false; $('rows').scrollTop = 0; turn = 0;
+    for (const b of buses.all) b.root.visible = false;
+    auto.root.visible = false; tryOn({ ...data.look });
+  }
+  function closeLook() {
+    data.look = tidy(trying); model.remove(); model = null;
+    for (const b of buses.all) b.root.visible = true;
+    auto.root.visible = true; $('look').hidden = true; $('start').hidden = false;
+    const old = hero.root;
+    const next = new Character(wear(data.look));
+    old.parent.add(next.root); next.root.position.copy(old.position); next.root.rotation.copy(old.rotation); next.root.scale.copy(old.scale);
+    hero.remove(); hero = next; if (driving) hero.sit();
+    keep();
+  }
+  $('dress').addEventListener('click', openLook);
+  $('look-done').addEventListener('click', closeLook);
+  $('look-random').addEventListener('click', () => tryOn(surprise()));
+
+  // Frames the view so the scene sits clear of the card on top of it.
+  function menuView(dt, time) {
+    const tall = camera.aspect < 1, aim = to.set(0, 0, 0);
+    if (model) {
+      turn += dt;
+      model.root.rotation.y = -Math.PI / 2 + Math.sin(turn * .8) * .9; model.animate(0, true, dt);
+      const gap = tall ? 9 : 7;
+      camera.position.set(MIRROR.x - gap, 2.6, MIRROR.z); aim.set(MIRROR.x, tall ? -1.7 : 1.7, MIRROR.z + (tall ? 0 : 2));
+    } else {
+      const sway = Math.sin(time * .12) * 1.6;
+      if (tall) { camera.position.set(4 + sway, 8.5, 9); aim.set(-3, -3.5, -9); }
+      else { camera.position.set(3 + sway, 7, 6.5); aim.set(-7.5, 2, -10); }
+    }
+    camera.lookAt(aim);
+  }
 
   const nearAuto = () => !driving && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
   function use() {
     if (driving) {
-      if (Math.abs(auto.speed) > 2) return toast('Stop before you get out');
+      if (Math.abs(auto.speed) > 2) return toast(t('ui.stopOut'));
       auto.park();
       const spot = auto.exit(body);
-      if (!spot) { auto.unpark(); return toast('There is no room to get out here'); }
+      if (!spot) { auto.unpark(); return toast(t('ui.noRoom')); }
       driving = false; job.leave();
       Object.assign(body, spot, { vy: 0, grounded: true });
       viewY = body.y; heading = auto.heading; speed = 0;
@@ -191,7 +283,7 @@ function start() {
     } else return;
     input.usedJump();
     $('jump').hidden = driving; $('horn').hidden = $('speed').hidden = !driving;
-    $('keys').textContent = driving ? 'WASD to drive, Space to brake, H for horn, E to get out' : 'WASD to walk, Shift to run, Space to jump, drag to look';
+    showKeys();
   }
 
   function hud() {
@@ -200,30 +292,30 @@ function start() {
     map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop, goal);
     $('sky').textContent = sky.label;
     $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : near());
-    $('act').textContent = driving ? 'Get out' : near()?.label ?? '';
+    $('act').textContent = driving ? t('ui.out') : near() ? t(near().label) : '';
     const m = missions.mission, mine = m && !(driving && on) && job.state !== 'ride';
     $('job').hidden = !on && !mine;
     if (driving) $('speed').firstElementChild.textContent = Math.round(Math.abs(auto.speed) * 2.5);
     if (mine) {
       $('job').classList.toggle('late', !!m.seconds && !missions.ready && missions.active.time < 10);
-      $('task').textContent = missions.ready ? `Go back to ${VILLAGERS[m.from].name}` : m.goal;
-      $('far').textContent = goal ? `${Math.round(Math.hypot(goal.x - at.x, goal.z - at.z))} m` : '';
+      $('task').textContent = missions.ready ? t('mission.goBack', { name: name(m.from) }) : t(`story.${m.id}.goal`);
+      $('far').textContent = goal ? t('ui.metres', { n: Math.round(Math.hypot(goal.x - at.x, goal.z - at.z)) }) : '';
       $('time').hidden = $('fare').hidden = $('bar').hidden = false;
-      $('time').textContent = m.seconds && !missions.ready ? `${Math.ceil(missions.active.time)} s` : `${missions.have()} of ${missions.need()}`;
-      $('fare').textContent = `${m.coins} coins`;
+      $('time').textContent = m.seconds && !missions.ready ? t('ui.seconds', { n: Math.ceil(missions.active.time) }) : t('ui.of', { have: missions.have(), need: missions.need() });
+      $('fare').textContent = t('ui.nCoins', { n: m.coins });
       $('bar').firstElementChild.style.width = `${missions.have() / missions.need() * 100}%`;
       return;
     }
     if (!on) return;
     $('job').classList.remove('late');
     const ride = job.state === 'ride', left = Math.max(0, Math.ceil(job.time));
-    $('task').textContent = !driving ? 'Get back in the auto' : ride ? `Take ${job.name} to ${job.stop.name}` : `Pick up ${job.name} at ${job.stop.name}`;
-    $('far').textContent = `${Math.round(job.path?.length ?? 0)} m`;
+    $('task').textContent = !driving ? t('job.getIn') : t(ride ? 'job.take' : 'job.pickup', { name: name(job.name), stop: t(`stops.${job.stop.name}`) });
+    $('far').textContent = t('ui.metres', { n: Math.round(job.path?.length ?? 0) });
     $('time').hidden = $('fare').hidden = $('bar').hidden = !ride;
     if (!ride) return;
     $('job').classList.toggle('late', job.time <= 0);
-    $('time').textContent = job.time > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Late';
-    $('fare').textContent = `${job.fare} coins`;
+    $('time').textContent = job.time > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : t('job.late');
+    $('fare').textContent = t('ui.nCoins', { n: job.fare });
     $('bar').firstElementChild.style.width = `${Math.max(0, job.time / job.limit) * 100}%`;
   }
 
@@ -256,13 +348,15 @@ function start() {
   }
 
   function world(dt) {
-    sky.update(dt, working ? -4 : body.x, working ? -4 : body.z);
+    const seen = working ? { x: -4, z: -4 } : model ? MIRROR : away ? { x: 0, z: -4 } : body;
+    sky.update(away ? 0 : dt, seen.x, seen.z);
     const others = working ? [] : [{ x: body.x, z: body.z, walking: !driving }];
     if (!driving) others.push({ x: auto.x, z: auto.z, parked: true });
     buses.update(playing ? dt : 0, others, (x, z) => sound.farHorn(1 - Math.hypot(x - body.x, z - body.z) / 60));
     if (!driving) buses.nudge(body);
     people.update(dt, body.x, body.z, talking);
-    sound.ambience({ wet: sky.wet, night: sky.night, speed: auto.speed, driving });
+    for (const v of people.all) { v.body.root.visible = !model; if (!playing) v.mark.visible = false; }
+    sound.ambience({ wet: sky.wet, night: sky.night, speed: auto.speed, driving: driving && playing });
   }
 
   function update(dt, time) {
@@ -273,6 +367,11 @@ function start() {
       if (shop.open) kada.draw(dt, camera);
       hero.root.visible = false;
       return;
+    }
+    if (!playing) {
+      hero.root.visible = !model;
+      if (!driving) { hero.root.position.set(body.x, body.y, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt); }
+      return menuView(dt, time);
     }
     const look = input.look(), d = input.direction(), amount = playing ? Math.min(1, Math.hypot(d.x, d.y)) : 0;
     if (look.active) lookedAt = time;
@@ -285,7 +384,7 @@ function start() {
     if (input.take('horn') && driving) sound.horn();
     if (driving) {
       auto.drive(input.drive(), dt);
-      if (auto.jammed > 2.5) { auto.toRoad(job.path); toast('Back on the road'); }
+      if (auto.jammed > 2.5) { auto.toRoad(job.path); toast(t('ui.back')); }
       body.x = auto.x; body.z = auto.z; body.y = viewY = 0;
       // Swing behind the auto, unless the player is looking around.
       const behind = auto.heading - Math.PI - yaw;
@@ -305,7 +404,7 @@ function start() {
     if (playing) for (const p of PLACES) if (!found.has(p) && Math.hypot(body.x - p.x, body.z - p.z) < p.r) {
       found.add(p);
       keep(); missions.count('places');
-      toast(found.size === PLACES.length ? 'You found every place in Payyur' : `Found: ${p.name} (${found.size} of ${PLACES.length} places)`);
+      toast(found.size === PLACES.length ? t('ui.foundAll') : t('ui.found', { place: t(`places.${p.name}`), n: found.size, all: PLACES.length }));
     }
     if (playing && time - hudAt > .1) { hudAt = time; hud(); }
   }
@@ -330,11 +429,10 @@ function start() {
     renderer.render(scene, camera);
     if (playing) tune(raw);
   });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); renderer.setAnimationLoop(null); fail('The graphics stopped. Reload the page to continue.'); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); renderer.setAnimationLoop(null); fail(t('ui.graphics')); });
 
-  play.textContent = 'Play';
-  play.disabled = false;
-  play.addEventListener('click', () => { $('start').hidden = true; $('hud').hidden = false; playing = input.enabled = true; play.blur(); sound.unlock(); });
+  openMenu(); play.hidden = $('dress').hidden = $('options').hidden = false;
+  play.addEventListener('click', closeMenu);
   $('act').addEventListener('click', () => { input.actions.add('use'); $('act').blur(); });
   $('horn').addEventListener('pointerdown', e => { e.preventDefault(); sound.unlock(); input.actions.add('horn'); $('horn').classList.add('down'); });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('horn').addEventListener(t, () => $('horn').classList.remove('down'));
@@ -342,10 +440,10 @@ function start() {
   if (phone && document.fullscreenEnabled) {
     $('full').hidden = false;
     $('full').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
-    document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+    document.addEventListener('fullscreenchange', words);
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
-try { start(); } catch (e) { console.error(e); fail('The game could not start. Reload the page to try again.'); }
+try { start(); } catch (e) { console.error(e); fail(t('ui.crash')); }
