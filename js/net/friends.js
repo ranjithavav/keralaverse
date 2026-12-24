@@ -4,10 +4,10 @@ import { t } from '../lang/index.js';
 import { autoModel } from '../player/auto.js';
 import { Character } from '../player/character.js';
 import { wear } from '../player/look.js';
-import { CODE, MODES, MOST, PHRASES, Room, cleanCode, randomName } from './room.js';
+import { CODE, MODES, MOST, PHRASES, Room, cleanCode, randomName, typedName } from './room.js';
 
 const $ = id => document.getElementById(id), HOLD = 5;
-export const nameOf = p => t('friend.name', { colour: t(`friend.colours.${p.name[0]}`), animal: t(`friend.animals.${p.name[1]}`) }) + (p.no > 1 ? ` ${p.no}` : '');
+export const nameOf = p => (typeof p.name === 'string' ? p.name : t('friend.name', { colour: t(`friend.colours.${p.name[0]}`), animal: t(`friend.animals.${p.name[1]}`) })) + (p.no > 1 ? ` ${p.no}` : '');
 
 // Words on a rounded card that always faces the camera.
 function card(text, bg, fg, height) {
@@ -23,14 +23,18 @@ function card(text, bg, fg, height) {
 const scrap = s => { if (s) { s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); } };
 
 export class Friends {
-  // host: { scene, data, keep(), toast(text), state(), world(), setWorld(w), contest(all), onam(), sound, say(text, who) }
+  // host: { scene, data, keep(), toast(text), state(), world(), setWorld(w), contest(all), onam(), sound, say(text, who, line) }
   constructor(host) {
     this.host = host; this.shown = new Map(); this.mine = null;
     this.room = new Room({ me: () => ({ name: host.data.friend, look: host.data.look }), state: host.state, world: host.world, contest: host.contest }, (type, d) => this.event(type, d));
     const room = this.room;
-    $('f-name-new').addEventListener('click', () => { const old = host.data.friend.join(); do host.data.friend = randomName(); while (host.data.friend.join() === old); host.keep(); this.paint(); });
-    $('f-make').addEventListener('click', () => { this.note = 'making'; room.host(); this.paint(); });
-    $('f-join').addEventListener('submit', e => { e.preventDefault(); const code = $('f-code').value = cleanCode($('f-code').value); if (code.length < CODE) { this.note = 'short'; return this.paint(); } $('f-code').blur(); this.note = 'joining'; room.join(code); this.paint(); });
+    $('f-name-new').addEventListener('click', () => { const old = String(host.data.friend); do host.data.friend = randomName(); while (String(host.data.friend) === old); $('f-own').value = ''; this.note = ''; host.keep(); this.paint(); });
+    // A typed name also counts if the player goes straight on without pressing Save.
+    const own = () => { const v = $('f-own').value.trim(), name = typedName(v); if (!v) return true; if (!name) { this.note = 'badName'; this.paint(); return false; } host.data.friend = $('f-own').value = name; host.keep(); return true; };
+    if (typeof host.data.friend === 'string') $('f-own').value = host.data.friend;
+    $('f-name-form').addEventListener('submit', e => { e.preventDefault(); if ($('f-own').value.trim() ? !own() : ($('f-own').focus(), true)) return; $('f-own').blur(); this.note = 'named'; this.paint(); });
+    $('f-make').addEventListener('click', () => { if (!own()) return; this.note = 'making'; room.host(); this.paint(); });
+    $('f-join').addEventListener('submit', e => { e.preventDefault(); const code = $('f-code').value = cleanCode($('f-code').value); if (code.length < CODE) { this.note = 'short'; return this.paint(); } if (!own()) return; $('f-code').blur(); this.note = 'joining'; room.join(code); this.paint(); });
     $('f-code').addEventListener('input', () => { $('f-code').value = cleanCode($('f-code').value); });
     $('f-share').addEventListener('click', () => this.share());
     $('f-lock').addEventListener('click', () => { room.open = !room.open; this.paint(); });
@@ -51,7 +55,7 @@ export class Friends {
   say(id) {
     this.menu(false);
     if (!this.room.say(id)) return this.host.toast(t('friend.wait'));
-    this.host.say(t(`friend.phrases.${id}`), nameOf({ name: this.host.data.friend, no: this.room.no ?? 1 }));
+    this.host.say(t(`friend.phrases.${id}`), `friend ${nameOf({ name: this.host.data.friend, no: this.room.no ?? 1 })}`, `say-${id}`);
     scrap(this.mine?.card); this.mine = { id, t: HOLD, card: card(t(`friend.phrases.${id}`), '#fffdf6', '#1d2b24', .55) }; this.host.scene.add(this.mine.card);
   }
   async share() {
@@ -72,14 +76,14 @@ export class Friends {
     if (type === 'contest') { host.onam().follow(d); return; }
     if (type === 'act') { host.onam().hear(d.id, d.a); return; }
     if (type === 'world') { host.setWorld(d); return; }
-    if (type === 'said') { d.player.words = { id: d.phrase, t: HOLD }; host.toast(t('friend.said', { name: nameOf(d.player), words: t(`friend.phrases.${d.phrase}`) })); host.say(t(`friend.phrases.${d.phrase}`), nameOf(d.player)); return; }
+    if (type === 'said') { d.player.words = { id: d.phrase, t: HOLD }; host.toast(t('friend.said', { name: nameOf(d.player), words: t(`friend.phrases.${d.phrase}`) })); host.say(t(`friend.phrases.${d.phrase}`), `friend ${nameOf(d.player)}`, `say-${d.phrase}`); return; }
     this.paint();
   }
   // The Friends screen.
   paint() {
     const { room, host } = this, off = room.status === 'off';
     $('f-out').hidden = room.on; $('f-in').hidden = !room.on;
-    $('f-name').textContent = nameOf({ name: host.data.friend, no: room.on ? room.no ?? 1 : 1 }); $('f-name-new').hidden = !off;
+    $('f-name').textContent = nameOf({ name: host.data.friend, no: room.on ? room.no ?? 1 : 1 }); $('f-name-new').hidden = !off; $('f-name-form').hidden = !off;
     $('f-make').disabled = $('f-go').disabled = $('f-code').disabled = !off;
     $('f-status').hidden = !this.note; if (this.note) $('f-status').textContent = t(`friend.notes.${this.note}`);
     if (!room.on) return;

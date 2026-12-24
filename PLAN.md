@@ -4,7 +4,7 @@ A 3D game set in a Kerala village that runs in the browser. Players drive an aut
 
 This plan adapts the *KeralaVerse Game Development Blueprint*, which was written for the Roblox platform, to HTML and JavaScript.
 
-**Status:** phases 1 to 7 are built. You can play with friends in a private room, make an Onam pookalam against another team, choose how your character looks, walk around the village, finish missions for its ten people, work as an auto driver and run the chaya kada, in English or Malayalam, on a phone or a computer.
+**Status:** phases 1 to 7 are built. You can play with friends in a private room, make an Onam pookalam against another team, choose how your character looks, walk around the village, finish missions for its ten people, work as an auto driver, run the chaya kada, and go inside any house and eat from the fridge, in English or Malayalam, on a phone or a computer.
 
 > The screenshots below are concept images. They show where the game is heading, including parts that are not built yet.
 
@@ -38,13 +38,13 @@ A seasonal event where teams make a pookalam.
 ### 6. Phone, in the rain
 The same game with touch controls. Rain comes and goes in the village.
 
-![Phone view with joystick and buttons in the rain](docs/screenshots/6-mobile.png)
+![Phone view with buttons in the rain](docs/screenshots/6-mobile.png)
 
 ## Mobile support
 
 Phones come first. Every phase must work on a phone before it counts as done.
 
-- **Controls:** the left thumb moves, the right thumb turns the camera, and there is a Jump button. Pushing the joystick all the way runs. Two fingers on the right side zoom.
+- **Controls:** arrow buttons on the left move you, the right thumb turns the camera, and there is a Jump button. Holding an arrow starts a run. Instructions show at the top on upright phones. Two fingers on the right side zoom.
 - **Screen:** works upright and sideways, and keeps buttons clear of notches and rounded corners.
 - **Speed:** the village is joined into a few large meshes, and phones get less paddy and lighter shadows. If the game still runs slowly, it lowers the resolution, then turns shadows off.
 - **Browsers:** Chrome on Android, and Safari on iPhone with iOS 16.4 or later. The full screen button appears only where the browser allows it, which is not on iPhones.
@@ -99,7 +99,7 @@ GitHub Pages only serves files. It cannot run a game server or a database.
 | DataStore saves | Saved in the browser, with export to a file | Stays on that device |
 | Public servers | Private rooms with a code | About 8 players; some school or office networks will block it |
 | Server checks on money and ownership | Not possible | Players can cheat in their own save, so there is no global leaderboard or trading |
-| Roblox moderation | Private rooms, mute, and chat that can be turned off | No public chat. Messages and names are picked from lists; nobody can type their own |
+| Roblox moderation | Private rooms, mute, and chat that can be turned off | No public chat. Messages are picked from a list; nobody can type their own. A name can be typed, but only 16 letters and spaces with at most 4 digits, and the host can remove anyone |
 | Paid items | Left out | None |
 
 An outside service such as Firebase or Supabase could add accounts and shared saves later. Secure money and large public worlds would need a real game server.
@@ -119,9 +119,10 @@ index.html            Home screen and game page
 css/style.css
 js/main.js            Starts the game and switches screens
 js/engine/            Graphics, physics, camera, controls, sound, voices
-js/world/             Village, houses, trees, weather, day and night
+js/world/             Village, houses inside and out, trees, weather, day and night
 js/player/            Character, avatar, vehicles
 js/game/              Jobs, missions, coins, levels, villagers
+voice/                Recorded Malayalam voices, with their credit and licence
 js/net/               Rooms and player syncing
 js/storage.js         Save and load (export comes later)
 js/game/autojob.js    Auto job, with its fares and times at the top
@@ -145,8 +146,9 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 | 3. Chaya kada (built) | Orders, making tea, serving, customer patience | You can run a full shift |
 | 4. Living village (built) | Villagers, missions, levels, buses, weather, day and night, sound, spoken words | All 10 missions can be finished |
 | 5. Home, avatar and language (built) | Home screen, avatar choices, Malayalam | The whole game can be played in either language |
-| 6. Friends (built) | Room codes, other players, picked names, ready-made messages | Two people on different networks can play together (still to be tried on two real phones) |
+| 6. Friends (built) | Room codes, other players, picked or typed names, ready-made messages | Two people on different networks can play together (still to be tried on two real phones) |
 | 7. Onam (built) | Pookalam contest, open all year, against the computer or friends | Two teams can finish a contest |
+| Extras (built) | House insides with a fridge, recorded Malayalam voices, exit button | Every house can be entered and left; a fluent speaker still needs to check the voices |
 | 8. More to do | Farming, houses to buy and decorate, then a second region | Decided after people have played phases 1 to 7 |
 
 The first release is phases 1 to 5. Phases 1 and 2 matter most: if walking and driving feel good, the rest is worth building.

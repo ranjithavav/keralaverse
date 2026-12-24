@@ -19,7 +19,8 @@ import { CHOICES, COLOR, SKIN, surprise, tidy, wear } from './player/look.js';
 import { load, save } from './storage.js';
 import { Sky } from './world/sky.js';
 import { Buses } from './world/traffic.js';
-import { PLACES, SPAWN, buildVillage, bus, isWet } from './world/village.js';
+import { FOODS, Home, ROOM, doorOf } from './world/home.js';
+import { HOUSES, PLACES, SPAWN, buildVillage, bus, isWet } from './world/village.js';
 
 const $ = id => document.getElementById(id), play = $('play'), canvas = $('game');
 // Where the character stands while you choose a look, and the order of the choices.
@@ -45,9 +46,17 @@ function start() {
   const body = new Walker(solids, SPAWN.x, SPAWN.z);
   let hero = new Character(wear(data.look));
   scene.add(hero.root);
+  const home = new Home(scene);
   const auto = new Auto(solids, -2.6, -10, Math.PI);
   scene.add(auto.root);
-  const input = new Input(canvas, $('stick'), $('jump')), map = new MiniMap($('map'));
+  // How much room the instructions need at the top of an upright phone.
+  const banner = () => {
+    const job = $('job').offsetHeight, said = $('toast').classList.contains('on') ? $('toast').offsetHeight : 0, most = Math.max(job, said);
+    $('hud').style.setProperty('--job', `${job}px`); $('hud').style.setProperty('--j', `${most ? most + 2 : 0}px`);
+  };
+  const sizes = new ResizeObserver(banner), marks = new MutationObserver(banner);
+  for (const id of ['job', 'toast']) { sizes.observe($(id)); marks.observe($(id), { attributes: true, attributeFilter: ['class', 'hidden'] }); }
+  const input = new Input(canvas, $('pad'), $('jump')), map = new MiniMap($('map'));
 
   let yaw = 0, pitch = .28, distance = 9, shown = 9, heading = Math.PI, speed = 0, viewY = 0, playing = false, lookedAt = -9, driving = false, hudAt = 0, saveWarned = false;
   const from = new T.Vector3(), to = new T.Vector3(), found = new Set(PLACES.filter(p => data.places.includes(p.name)));
@@ -86,7 +95,7 @@ function start() {
   }
 
   const job = new AutoJob(scene, auto, {
-    board: (who, stop) => { sound.board(); toast(t('job.board', { name: name(who), stop: t(`stops.${stop}`) })); say(t(`stops.${stop}`), who); },
+    board: (who, stop) => { sound.board(); toast(t('job.board', { name: name(who), stop: t(`stops.${stop}`) })); say(t(`stops.${stop}`), who, `stop-${stop}`); },
     paid: ({ name: who, total, tip, late }) => {
       data.trips++; sound.coins();
       toast(t(late ? 'job.paidLate' : tip ? 'job.paidTip' : 'job.paid', { name: name(who), n: total, tip }));
@@ -102,7 +111,7 @@ function start() {
     else if (type === 'given') sound.tap();
     else if (type === 'left') { sound.sad(); kada.hint(t('tea.tired', { name: name(e.name) })); }
     else if (type === 'served') {
-      sound.coins(); earn(e.total); missions.count('served'); say(t('tea.thanks'), e.name);
+      sound.coins(); earn(e.total); missions.count('served'); say(t('tea.thanks'), e.name, 'paid');
       kada.hint(t(e.tip ? 'tea.paidTip' : 'tea.paid', { name: name(e.name), n: e.total, tip: e.tip }));
     } else if (type === 'closed') endShift(e);
   });
@@ -129,15 +138,58 @@ function start() {
   $('done').addEventListener('click', leaveShop);
 
   const shopGap = () => Math.hypot(body.x + 6.4, body.z + 4);
-  // The closest thing the player can use. A waiting passenger comes before making tea.
+  // The closest thing the player can use. A waiting passenger comes before making tea,
+  // and right at a door, going in comes before talking to someone who happens to stand there.
   function near() {
+    if (inside) return choosing ? null : home.near();
     if (driving || !body.grounded) return null;
     const p = people.nearest(body.x, body.z), list = [];
     if (p) list.push({ id: 'person', d: p.d, v: p.v, label: 'ui.talk' });
     if (nearAuto()) list.push({ id: 'auto', d: Math.hypot(body.x - auto.x, body.z - auto.z) - .8, label: 'ui.drive' });
     if (job.state !== 'ride' && shopGap() < 4.2) list.push({ id: 'shop', d: shopGap(), label: 'ui.tea' });
     if (job.state !== 'ride' && onam.near(body.x, body.z) < 3) list.push({ id: 'onam', d: onam.near(body.x, body.z), label: 'onam.join' });
+    if (job.state !== 'ride') for (const h of HOUSES) { const d = doorOf(h), gap = Math.hypot(body.x - d.x, body.z - d.z); if (gap < 2.7) list.push({ id: 'house', d: gap - 1.2, h, label: 'home.in' }); }
     return list.sort((a, b) => a.d - b.d)[0] ?? null;
+  }
+
+  // Inside a house. The body stays outside at the front door and a second walker moves in the room.
+  let inside = null, choosing = false;
+  const sunny = () => { away ??= { hour: sky.hour, wet: sky.wet, raining: sky.raining, left: sky.left }; Object.assign(sky, { hour: 8.6, wet: 0, raining: false, left: 99 }); };
+  const settle = () => { if (away) Object.assign(sky, away); away = null; };
+  function goIn(h) {
+    inside = h; sound.door(); input.usedJump(); input.actions.clear(); speed = 0;
+    Object.assign(body, { x: doorOf(h).outX, z: h[1], y: body.floor(doorOf(h).outX, h[1], .7), vy: 0, grounded: true });
+    home.enter({ wall: h[3], name: h[5] }); sunny();
+    viewY = 0; heading = Math.PI; yaw = 0; pitch = .5; shown = 3;
+    if (h[5]) toast(h[5]);
+  }
+  function goOut() {
+    const h = inside; inside = null; home.leave(); settle(); sound.door(); input.usedJump(); speed = 0;
+    viewY = body.y; heading = h[2] * Math.PI / 2; yaw = heading; pitch = .3; shown = 3;
+  }
+  function openFridge() {
+    home.wide = choosing = true; pause(true); sound.tap();
+    const left = Object.keys(FOODS).filter(id => !home.eaten.has(id));
+    $('food-note').textContent = t(left.length ? 'home.choose' : 'home.empty');
+    $('foods').replaceChildren(...left.map(id => { const b = document.createElement('button'); b.textContent = t(`home.foods.${id}`); b.dataset.food = id; return b; }));
+    $('fridge').hidden = false; ($('foods').firstElementChild ?? $('food-no')).focus({ preventScroll: true });
+  }
+  function closeFridge(id) {
+    if (!choosing) return;
+    choosing = home.wide = false; $('fridge').hidden = true; pause(false); input.actions.clear();
+    if (id && !home.eaten.has(id)) { home.eat(id, hero); heading = 0; }
+  }
+  $('foods').addEventListener('click', e => { if (e.target.dataset.food) closeFridge(e.target.dataset.food); });
+  $('food-no').addEventListener('click', () => closeFridge());
+  function indoors(dt, d, amount) {
+    const w = home.walker; walk(d, home.meal ? 0 : amount, dt, w); hero.root.position.x += ROOM.x; hero.root.position.z += ROOM.z;
+    const id = home.meal?.id, what = home.update(dt);
+    if (what === 'bite') FOODS[id].drink ? sound.sip() : sound.munch();
+    if (what === 'done') { sound.good(); toast(t(`home.after.${id}`)); }
+    pitch = Math.max(.3, pitch); const reach = Math.min(distance, 8.5);
+    from.set(w.x + ROOM.x, viewY + 2.3, w.z + ROOM.z);
+    to.set(from.x + Math.sin(yaw) * Math.cos(pitch) * reach, from.y + Math.sin(pitch) * reach, from.z + Math.cos(yaw) * Math.cos(pitch) * reach);
+    camera.position.copy(to); camera.lookAt(from); hero.root.visible = true;
   }
 
   let talking = null, offer = null;
@@ -145,11 +197,15 @@ function start() {
   // Everyone has their own voice. Friends get theirs from their made-up name.
   const VOICE = { raman: [.85], suresh: [1], gopi: [1.08], unni: [1.75, 1.08], kuttan: [.9, .95], leela: [1.45], sarasu: [1.35, 1.05], ammini: [1.55], vasu: [.75, .85], paru: [1.25, .82],
     Anu: [1.5], Joseph: [.9], Fathima: [1.4], Biju: [1.05], Meera: [1.6], Rahul: [1.12], Lakshmi: [1.3, .95], Hari: [.98] };
-  const say = (text, who) => speak(text, getLang(), ...(VOICE[who] ?? [.85 + [...String(who)].reduce((n, c) => n + c.charCodeAt(0), 0) % 8 * .1]));
+  const RECORDED = { Anu: 'w1', Meera: 'w1', Fathima: 'w2', Lakshmi: 'w2', Joseph: 'm1', Rahul: 'm1', Biju: 'm2', Hari: 'm2' };
+  const say = (text, who, line) => {
+    const n = [...String(who)].reduce((n, c) => n + c.charCodeAt(0), 0);
+    speak(text, getLang(), ...(VOICE[who] ?? [.85 + n % 8 * .1, 1]).concat(1).slice(0, 2), `${who in VILLAGERS ? who : RECORDED[who] ?? ['w1', 'm1', 'w2', 'm2'][n % 4]}/${line}`);
+  };
   function talk(v) {
     const said = missions.talk(v.id);
     talking = v.id; offer = said.offer; pause(true); sound.tap();
-    $('who').textContent = name(v.id); $('words').textContent = said.text; say(said.text, v.id);
+    $('who').textContent = name(v.id); $('words').textContent = said.text; say(said.text, v.id, said.line);
     $('yes').textContent = offer ? t('mission.help', { n: offer.coins }) : t('mission.bye'); $('no').hidden = !offer;
     $('talk').hidden = false; $('yes').focus({ preventScroll: true });
   }
@@ -178,10 +234,10 @@ function start() {
     $('m-drop').hidden = !missions.active; $('missions').hidden = false; $('m-close').focus({ preventScroll: true });
   }
   function hideMissions() { $('missions').hidden = true; pause(false); input.actions.clear(); }
-  $('level').addEventListener('click', () => { $('level').blur(); if (playing && !working && !crafting && !talking) showMissions(); });
+  $('level').addEventListener('click', () => { $('level').blur(); if (playing && !working && !crafting && !talking && !choosing) showMissions(); });
   $('m-close').addEventListener('click', hideMissions);
   $('m-drop').addEventListener('click', () => { missions.drop(); hideMissions(); });
-  addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (talking) endTalk(false); else if (!$('missions').hidden) hideMissions(); });
+  addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (talking) endTalk(false); else if (choosing) closeFridge(); else if (!$('missions').hidden) hideMissions(); });
   const showSound = () => { $('mute').textContent = t(data.sound ? 'ui.soundOn' : 'ui.soundOff'); sound.mute(!data.sound); setVoices(data.sound); };
   $('mute').addEventListener('click', () => { data.sound = !data.sound; showSound(); keep(); $('mute').blur(); });
   showSound();
@@ -200,16 +256,14 @@ function start() {
 
   // The menu always shows a sunny morning. The real time and weather come back when you play.
   function openMenu() {
-    if (working || crafting || talking || !$('missions').hidden) return;
+    if (working || crafting || talking || choosing || !$('missions').hidden) return;
     if (driving && Math.abs(auto.speed) > 2) return toast(t('ui.stopMenu'));
     auto.speed = 0; playing = false; pause(true); $('hud').hidden = true; $('start').hidden = false; friends.menu(false);
-    if (!away) away = { hour: sky.hour, wet: sky.wet, raining: sky.raining, left: sky.left };
-    Object.assign(sky, { hour: 8.6, wet: 0, raining: false, left: 99 });
+    home.stop(); sunny();
     words(); keep();
   }
   function closeMenu() {
-    if (away) Object.assign(sky, away);
-    away = null;
+    if (!inside) settle();
     $('start').hidden = true; $('hud').hidden = false; playing = true; pause(false); input.actions.clear(); play.blur(); sound.unlock();
   }
   $('menu').addEventListener('click', () => { $('menu').blur(); openMenu(); });
@@ -274,7 +328,7 @@ function start() {
   let onam, sent = -1;
   const friends = new Friends({
     scene, data, keep, toast, sound, say,
-    state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : [body.x, body.y, body.z, heading, playing ? speed : 0, working || crafting ? MODES.work : playing ? MODES.walk : MODES.menu],
+    state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : [body.x, body.y, body.z, inside ? Math.PI / 2 * inside[2] : heading, playing && !inside ? speed : 0, working || crafting ? MODES.work : playing ? MODES.walk : MODES.menu],
     world: () => { const { hour, wet, raining, left } = away ?? sky; return { hour, wet, raining, left, buses: buses.all.map(b => b.s) }; },
     onam: () => onam, contest: all => { const c = onam.contest; if (!all && c.version === sent) return; sent = c.version; return c.pack(); },
     setWorld: ({ hour, wet, raining, left, buses: at }) => {
@@ -295,6 +349,7 @@ function start() {
 
   const nearAuto = () => !driving && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
   function use() {
+    if (inside) { const n = near()?.id; if (n === 'fridge') openFridge(); else if (n === 'out') goOut(); return; }
     if (driving) {
       if (Math.abs(auto.speed) > 2) return toast(t('ui.stopOut'));
       auto.park();
@@ -307,6 +362,7 @@ function start() {
     } else if (near()?.id === 'person') return talk(near().v);
     else if (near()?.id === 'shop') return startShift();
     else if (near()?.id === 'onam') return onam.join();
+    else if (near()?.id === 'house') return goIn(near().h);
     else if (near()?.id === 'auto') {
       driving = true; auto.unpark(); job.start();
       auto.shell.add(hero.root);
@@ -322,7 +378,7 @@ function start() {
     const at = driving ? auto : { x: body.x, z: body.z, heading }, on = job.state !== 'off';
     const goal = missions.target(at.x, at.z, people.where);
     map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop, goal, friends.where());
-    $('sky').textContent = sky.label;
+    $('sky').textContent = away ? Object.assign(Object.create(sky), away).label : sky.label;
     $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : near());
     $('act').textContent = driving ? t('ui.out') : near() ? t(near().label) : '';
     const m = missions.mission, mine = m && !(driving && on) && job.state !== 'ride';
@@ -351,6 +407,7 @@ function start() {
     $('bar').firstElementChild.style.width = `${Math.max(0, job.time / job.limit) * 100}%`;
   }
 
+  const outside = body;
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(scale);
@@ -362,7 +419,7 @@ function start() {
   addEventListener('resize', resize);
   resize();
 
-  function walk(d, amount, dt) {
+  function walk(d, amount, dt, body = outside) {
     let target = amount * (d.run ? 12 : 7);
     if (isWet(body.x, body.z) && body.y < .3) target *= .55;
     speed += (target - speed) * Math.min(1, dt * 12);
@@ -380,17 +437,17 @@ function start() {
   }
 
   function world(dt) {
-    const seen = working ? { x: -4, z: -4 } : model ? MIRROR : away ? { x: 0, z: -4 } : body;
+    const seen = working ? { x: -4, z: -4 } : model ? MIRROR : inside && playing ? ROOM : away ? { x: 0, z: -4 } : body;
     sky.update(away ? 0 : dt, seen.x, seen.z);
     const others = working ? [] : [{ x: body.x, z: body.z, walking: !driving }];
-    if (!driving) others.push({ x: auto.x, z: auto.z, parked: true });
+    if (!driving) others.push({ x: auto.x, z: auto.z, heading: auto.heading, parked: true });
     others.push(...friends.where());
     // With friends around, the village keeps going while the menu is open.
     buses.update(playing || friends.room.on ? dt : 0, others, (x, z) => sound.farHorn(1 - Math.hypot(x - body.x, z - body.z) / 60));
     if (!driving) buses.nudge(body);
     people.update(dt, body.x, body.z, talking, speaking());
     for (const v of people.all) { v.body.root.visible = !model; if (!playing) v.mark.visible = false; }
-    friends.update(dt, { x: body.x, z: body.z, top: driving ? 5.4 : body.y + 4.2 });
+    friends.update(dt, inside && playing ? { x: ROOM.x + home.walker.x, z: ROOM.z + home.walker.z, top: home.walker.y + 4.2 } : { x: body.x, z: body.z, top: driving ? 5.4 : body.y + 4.2 });
     onam.update(dt, sky.night);
     sound.ambience({ wet: sky.wet, night: sky.night, speed: auto.speed, driving: driving && playing });
   }
@@ -417,10 +474,11 @@ function start() {
     if (look.active) lookedAt = time;
     yaw -= look.x; pitch = T.MathUtils.clamp(pitch + look.y, -.15, 1.25);
     distance = T.MathUtils.clamp(distance * look.zoom, 4, 16);
-    // With one thumb on the joystick, the camera turns to follow.
-    if (!driving && input.stickId !== null && time - lookedAt > .6) yaw -= d.x * 1.3 * dt;
+    // With a thumb on the arrows, the camera turns to follow.
+    if (!driving && input.pads.size && time - lookedAt > .6) yaw -= d.x * 1.3 * dt;
 
     if (playing && input.take('use')) use();
+    if (inside) { if (!talking) missions.update(dt, body.x, body.z); indoors(dt, d, amount); if (time - hudAt > .1) { hudAt = time; hud(); } return; }
     if (input.take('horn') && driving) sound.horn();
     if (driving) {
       auto.drive(input.drive(), dt);
@@ -462,9 +520,22 @@ function start() {
     else if (sky.sun.castShadow) sky.sun.castShadow = false;
   }
 
+  // Leaving the game. Most browsers do not let a page close its own tab, so a goodbye screen covers everything,
+  // and nothing runs behind it.
+  let gone = false;
+  $('exit').addEventListener('click', () => {
+    hush(); keep(); if (friends.room.status !== 'off') $('f-leave').click();
+    $('bye-note').textContent = t(save(data) ? 'ui.saved' : 'ui.noSave');
+    gone = true; $('start').hidden = true; $('bye').hidden = false; sound.mute(true); $('bye-back').focus({ preventScroll: true });
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    close();
+  });
+  $('bye-back').addEventListener('click', () => { gone = false; $('bye').hidden = true; sound.mute(!data.sound); closeMenu(); });
+
   let last = 0;
   renderer.setAnimationLoop(ms => {
     const raw = (ms - last) / 1000; last = ms;
+    if (gone) return;
     update(Math.min(.05, Math.max(0, raw)), ms / 1000);
     renderer.render(scene, camera);
     if (playing) tune(raw);
@@ -485,7 +556,7 @@ function start() {
     document.addEventListener('fullscreenchange', words);
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { friends, onam, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { friends, onam, home, indoors: () => inside, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
 // The village signs are painted once, so the Malayalam font has to be here first. Slow connections go ahead without it.

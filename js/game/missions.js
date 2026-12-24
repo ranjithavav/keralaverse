@@ -70,19 +70,19 @@ export class Missions {
     const own = MISSIONS.find(o => o.from === id && !this.data.done.includes(o.id));
     return !own ? '' : this.level < (own.level ?? 1) ? 'locked' : 'offer';
   }
-  // Returns { text, offer } and applies whatever the talk completes.
+  // Returns { text, offer, line }, where line is the name of the recording, and applies whatever the talk completes.
   talk(id) {
     const mood = this.mood(id), m = this.mission, own = MISSIONS.find(o => o.from === id);
     if (mood === 'finish') {
       this.data.done.push(m.id); this.data.active = null;
       this.events('finished', m);
-      return { text: t('mission.reward', { text: t(`story.${m.id}.thanks`), n: m.coins }) };
+      return { text: t('mission.reward', { text: t(`story.${m.id}.thanks`), n: m.coins }), line: `${m.id}-thanks` };
     }
-    if (mood === 'meet') { this.active.got.push(id); this.step(); return { text: t(`story.${m.id}.got`) }; }
-    if (mood === 'wait') return { text: t(`story.${m.id}.wait`) };
-    if (mood === 'locked') return { text: t('mission.locked', { text: t(`chat.${id}`), n: own.level }) };
-    if (mood === 'offer') return { text: t(`story.${own.id}.ask`), offer: own };
-    return { text: t(`chat.${id}`) };
+    if (mood === 'meet') { this.active.got.push(id); this.step(); return { text: t(`story.${m.id}.got`), line: `${m.id}-got` }; }
+    if (mood === 'wait') return { text: t(`story.${m.id}.wait`), line: `${m.id}-wait` };
+    if (mood === 'locked') return { text: t('mission.locked', { text: t(`chat.${id}`), n: own.level }), line: 'locked' };
+    if (mood === 'offer') return { text: t(`story.${own.id}.ask`), offer: own, line: `${own.id}-ask` };
+    return { text: t(`chat.${id}`), line: 'chat' };
   }
   update(dt, x, z) {
     const m = this.mission, a = this.active;

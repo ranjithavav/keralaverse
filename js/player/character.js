@@ -50,6 +50,7 @@ export class Character {
   remove() { this.root.removeFromParent(); this.root.traverse(m => m.geometry?.dispose()); }
   // Moves the hands while speaking.
   gesture(now) { this.limbs.filter(l => l.arm).forEach(({ m }, i) => { m.rotation.x = -.55 + Math.sin(now / 170 + i * 2) * .3; }); }
+  hand() { return this.limbs.find(l => l.arm).m; }
   sit() { for (const { m, arm } of this.limbs) m.rotation.x = arm ? -1.1 : -1.5; }
   limb(parts, x, y, side, arm = false) {
     const m = bake(parts);

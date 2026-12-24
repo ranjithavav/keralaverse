@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only these places may supply code or be contacted. After changing a script inside this page, update its sha256 here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-xM+xVEnn8yNWV+Anhpsj/gg+f8igUawt6u1TymTQLmk=' 'sha256-uzR/iMYolmUO/wJf6hDoGg9cHK7qD6d16Th3cSIXzOY=' https://cdn.jsdelivr.net/npm/three@0.170.0/ https://cdn.jsdelivr.net/npm/peerjs@1.5.5/; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#12352b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -23,7 +25,7 @@
 <meta property="og:image:alt" content="A Kerala village road with a tea shop, a yellow auto and a KSRTC bus">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk"}}</script>
 </head>
 <body>
 <canvas id="game" data-label="ui.game"></canvas>
@@ -37,7 +39,7 @@
   <div id="job" class="panel" hidden><div id="task"></div><div id="facts"><span id="far"></span><span id="time"></span><b id="fare"></b></div><div id="bar"><i></i></div></div>
   <div id="toast" class="panel" role="status"></div>
   <div id="keys" class="panel"></div>
-  <div id="stick"><i></i></div>
+  <div id="pad" aria-hidden="true"><b data-arrow="up"><svg viewBox="0 0 24 24"><path d="M12 5l8 12H4z"/></svg></b><b data-arrow="left"><svg viewBox="0 0 24 24"><path d="M5 12l12-8v16z"/></svg></b><b data-arrow="right"><svg viewBox="0 0 24 24"><path d="M19 12L7 4v16z"/></svg></b><b data-arrow="down"><svg viewBox="0 0 24 24"><path d="M12 19L4 7h16z"/></svg></b></div>
   <div id="speed" class="panel" hidden><b>0</b> <span data-t="ui.kmh"></span></div>
   <div id="orders" hidden></div>
   <div id="kada" hidden>
@@ -76,6 +78,13 @@
   <button id="no" data-t="mission.notNow"></button>
 </section>
 
+<section id="fridge" class="sheet" hidden aria-labelledby="food-title">
+  <h2 id="food-title" data-t="home.title"></h2>
+  <p id="food-note"></p>
+  <div id="foods"></div>
+  <button id="food-no" data-t="home.close"></button>
+</section>
+
 <section id="missions" class="sheet" hidden aria-labelledby="m-title">
   <h2 id="m-title" data-t="ui.missions"></h2>
   <p id="m-level"></p>
@@ -110,13 +119,22 @@
     <div id="lang" role="group" data-label="ui.language"><button data-lang="en" lang="en">English</button><button data-lang="ml" lang="ml">മലയാളം</button></div>
     <button id="mute"></button>
     <button id="full" hidden></button>
+    <button id="exit" data-t="ui.exit"></button>
   </div>
   <p id="credit" data-t="ui.credit">Developed by Ranjith A V</p>
+  <p id="voices"><span data-t="ui.voices"></span> <a href="https://huggingface.co/rhasspy/piper-voices/blob/main/ml/ml_IN/google/medium/MODEL_CARD" target="_blank" rel="noopener">Piper, Google</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>)</p>
 </main>
+
+<section id="bye" hidden aria-labelledby="bye-title">
+  <h2 id="bye-title" data-t="ui.bye"></h2>
+  <p id="bye-note"></p>
+  <button id="bye-back" data-t="ui.again"></button>
+</section>
 
 <section id="friends" class="sheet scroll" hidden aria-labelledby="f-title">
   <h2 id="f-title" data-t="friend.title"></h2>
   <p class="line"><span data-t="friend.you"></span> <b id="f-name"></b> <button id="f-name-new" data-t="friend.another"></button></p>
+  <form id="f-name-form"><label for="f-own" data-t="friend.own"></label><div class="row"><input id="f-own" maxlength="24" autocomplete="nickname" spellcheck="false" enterkeyhint="done"><button id="f-own-save" data-t="friend.save"></button></div></form>
   <p id="f-status" role="status" hidden></p>
   <div id="f-out">
     <button id="f-make" class="main" data-t="friend.make"></button>

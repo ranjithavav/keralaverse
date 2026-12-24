@@ -25,9 +25,9 @@ export const TEMPLES = [
 ];
 // Boards beside the road: x, z, which way its readers are going (1 north, -1 south, 'east' or 'west'), and the town.
 const TOWNS = [
-  [6.7, -5.5, 1, 'ഗുരുവായൂർ', 'Guruvayoor'], [-6.6, -40.3, 1, 'കുന്നംകുളം', 'Kunnamkulam'], [6.7, -93, 1, 'ചൂണ്ടൽ', 'Choondal'],
-  [6.7, 41.6, -1, 'കേച്ചേരി', 'Kecheri'], [48.2, -24, 1, 'കൂനംമൂച്ചി', 'Koonammuchi'], [59.8, 39.5, -1, 'പെരിങ്ങോട്', 'Peringodu'],
-  [48.4, 13, -1, 'പറന്നൂർ', 'Parannur'], [48.2, -69, 1, 'അരിയന്നൂർ', 'Ariyannur'], [6.7, 27, 1, 'ചാവക്കാട്', 'Chavakkad'], [20, -91.6, 'east', 'പാവറട്ടി', 'Pavaratty'], [22, 52.2, 'west', 'കാഞ്ഞാണി', 'Kanjani']
+  [6.7, -5.5, 1, 'ഗുരുവായൂർ', 'Guruvayoor'], [-6.6, -40.3, 1, 'കുന്നംകുളം', 'Kunnamkulam'], [6.4, -89.5, 1, 'ചൂണ്ടൽ', 'Choondal'],
+  [6.4, 37.5, -1, 'കേച്ചേരി', 'Kecheri'], [47.6, -24, 1, 'കൂനംമൂച്ചി', 'Koonammuchi'], [59.8, 39.5, -1, 'പെരിങ്ങോട്', 'Peringodu'],
+  [47.6, 13, -1, 'പറന്നൂർ', 'Parannur'], [47.6, -69, 1, 'അരിയന്നൂർ', 'Ariyannur'], [6.7, 27, 1, 'ചാവക്കാട്', 'Chavakkad'], [20, -91.6, 'east', 'പാവറട്ടി', 'Pavaratty'], [22, 52.2, 'west', 'കാഞ്ഞാണി', 'Kanjani']
 ];
 export const SHOPS = [[-10.5, -4], [-10.5, -52], [10.5, -51], [24.6, -31.3], [34.2, -31.3], [43.8, -31.3]];
 // Malls, seen from outside only: x, z, direction they face, wall colour, trim colour, and their names.
@@ -369,7 +369,7 @@ export function buildVillage(scene, phone) {
   }
 
   for (const t of TEMPLES) temple(scene, p, ...t);
-  for (const [x, z] of [[38, -54], [38.6, -62], [50.4, -55], [50.6, -61], [44, -65]]) palm(p, x, z, 7.5);
+  for (const [x, z] of [[38, -54], [38.6, -62], [48.4, -47.6], [48.4, -65], [44, -65]]) palm(p, x, z, 7.5);
   for (const [x, z, way, ml, en] of TOWNS) {
     const g = group(p, x, 0, z, { 1: 0, '-1': PI, east: -L, west: L }[way]);
     for (const k of [-1.35, 1.35]) solid(cyl(g, k, 2.4, -.12, .09, 4.8, 0x9aa3a0, .09, 7), 'post');
@@ -384,7 +384,7 @@ export function buildVillage(scene, phone) {
 
   // Street lamps: a post, a glass that glows at night, and a pool of light on the ground.
   const spots = [];
-  for (const [x, z, dx, dz] of [[-6, 22, 1, 0], [6, 4, -1, 0], [-6, -27, 1, 0], [6, -45.5, -1, 0], [-6, -62, 1, 0], [6, -76, -1, 0], [-6, -92, 1, 0], [18, 41.6, 0, 1], [38, 50.4, 0, -1], [30, -37.4, 0, -1], [59, 20, -1, 0], [59, -28, -1, 0], [59, -56, -1, 0], [59, -84, -1, 0]]) {
+  for (const [x, z, dx, dz] of [[-6, 22, 1, 0], [6, 4, -1, 0], [-6, -27, 1, 0], [6, -45.5, -1, 0], [-6, -62, 1, 0], [6, -76, -1, 0], [-6, -92, 1, 0], [18, 40.8, 0, 1], [38, 50.4, 0, -1], [30, -37.4, 0, -1], [59, 20, -1, 0], [59, -28, -1, 0], [59, -56, -1, 0], [59, -84, -1, 0]]) {
     solid(cyl(p, x, 2.8, z, .12, 5.6, 0x3a4a44, .09, 7), 'post');
     box(p, x + dx * .7, 5.5, z + dz * .7, Math.abs(dx) * 1.5 + .1, .1, Math.abs(dz) * 1.5 + .1, 0x3a4a44);
     box(p, x + dx * 1.35, 5.32, z + dz * 1.35, .5, .26, .5, LAMP);

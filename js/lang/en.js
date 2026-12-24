@@ -1,11 +1,11 @@
 const S = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export default {
   ui: {
-    credit: 'Developed by Ranjith A V',
+    voices: 'Malayalam voices:', credit: 'Developed by Ranjith A V',
     intro: 'Meet the people of Payyur, help them with missions, drive the auto, serve tea and make an Onam pookalam.',
     play: 'Play', character: 'Your character', language: 'Language', menu: 'Menu', map: 'Map', game: 'KeralaVerse game',
     progress: 'Level {level}, {coins} coins, {done} of {all} missions done',
-    soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exitFull: 'Exit full screen',
+    soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exitFull: 'Exit full screen', exit: 'Exit game', bye: 'See you soon!', saved: 'Your coins and missions are saved. You can close this page now.', again: 'Play again',
     coins: 'coins', level: 'Level', missions: 'Missions', levelLabel: 'Level and missions', kmh: 'km/h', jump: 'Jump', horn: 'Horn', metres: '{n} m', of: '{have} of {need}', seconds: '{n} s', nCoins: '{n} coins',
     keysWalk: 'WASD to walk, Shift to run, Space to jump, E to talk or drive, drag to look', keysDrive: 'WASD to drive, Space to brake, H for horn, E to get out',
     talk: 'Talk', drive: 'Drive', tea: 'Make tea', out: 'Get out',
@@ -46,13 +46,14 @@ export default {
     flowers: { marigold: 'Marigold', mukkutti: 'Mukkutti (yellow)', chethi: 'Chethi (red)', thumba: 'Thumba (white)', kakka: 'Kakkapoovu (purple)', leaves: 'Green leaves' }
   },
   friend: {
-    open: 'Friends', title: 'Play with friends', you: 'Your name', another: 'Another name', make: 'Make a room', or: 'Or join with a code', code: 'Room code', join: 'Join', close: 'Close', codeIs: 'Room code', share: 'Send invite', leave: 'Leave the room', remove: 'Remove', chat: 'Chat', chatLabel: 'Messages',
+    open: 'Friends', title: 'Play with friends', you: 'Your name', another: 'Another name', own: 'Or type your own. Friends will see it, so a nickname is best.', save: 'Use this name', make: 'Make a room', or: 'Or join with a code', code: 'Room code', join: 'Join', close: 'Close', codeIs: 'Room code', share: 'Send invite', leave: 'Leave the room', remove: 'Remove', chat: 'Chat', chatLabel: 'Messages',
     care: 'Only share the code with people you know. Phones in a room connect directly, so their internet addresses can be visible to each other.',
     name: '{colour} {animal}', invite: 'Join me in KeralaVerse. The room code is {code}', count: '{n} of {all} players', shut: 'Close to new people', unshut: 'Open to new people', mute: 'Turn messages off', unmute: 'Turn messages on',
     came: '{name} joined', went: '{name} left', said: '{name}: {words}', wait: 'Wait a second before the next message',
     colours: ['Red', 'Blue', 'Green', 'Yellow', 'White', 'Golden', 'Silver', 'Little'], animals: ['Elephant', 'Peacock', 'Tiger', 'Parrot', 'Squirrel', 'Kingfisher', 'Dolphin', 'Hornbill', 'Butterfly', 'Tortoise'],
     phrases: { hi: 'Hi!', come: 'Come here', follow: 'Follow me', wait: 'Wait for me', drive: "Let's drive", tea: "Let's have tea", pond: 'Meet at the pond', great: 'Well done!', thanks: 'Thank you', yes: 'Yes', no: 'No', bye: 'Bye!' },
     notes: {
+      named: 'Your name is saved', badName: 'Use letters or numbers for your name',
       making: 'Making a room', joining: 'Looking for the room', ready: 'Your room is ready. Share the code, then press Play. The room closes if you leave the game.', joined: 'You are in. Press Play to meet your friends.', short: 'The code has 6 letters and numbers', copied: 'Invite link copied', noCopy: 'Could not copy. Tell your friends the code instead.', left: 'You left the room',
       nobody: 'No room has that code. Check it, and make sure your friend still has the game open.', network: 'Could not connect. Check your internet connection and try again.', slow: 'This is taking too long. One of the networks may be blocking the connection. Try another Wi-Fi or mobile data.', browser: 'This browser cannot play with friends. Try an up-to-date Chrome or Safari.',
       gone: 'The connection to the room was lost, or the room was closed', full: 'The room is full', shut: 'The room is closed to new people', version: 'You have different versions of the game. Reload the page on both phones.', removed: 'You were removed from the room'
@@ -80,5 +81,10 @@ export default {
     jasmine: { title: 'Jasmine for a wedding', goal: 'Pick 6 jasmine flowers', ask: 'I need 6 jasmine flowers for a wedding. They grow around here. Will you pick them?', wait: 'Look near the houses and the pond.', thanks: 'They smell lovely. The bride will be happy.' },
     tour: { title: 'See the village', goal: 'Find all 6 places in Payyur', ask: 'Have you seen all of Payyur? Find all 6 places, then come and tell me about them.', wait: 'The shops, the bus stop, the fields and this pond. Have you seen them all?', thanks: 'Now you know Payyur as well as I do.' },
     lamps: { title: 'Light the lamps', goal: 'Light 6 lamps along the road', ask: 'My knees hurt, and the lamps along the main road need lighting. Would you light all 6?', wait: 'The brass lamps stand beside the main road.', thanks: 'Look how the road shines. Bless you, child.' }
+  },
+  home: {
+    in: 'Go inside', out: 'Go outside', fridge: 'Open fridge', title: 'Fridge', choose: 'What would you like?', empty: 'You ate everything! It will be full again next time you visit.', close: 'Close the fridge',
+    foods: { mango: 'Mango', banana: 'Banana', watermelon: 'Watermelon', laddu: 'Laddu', payasam: 'Payasam', sambharam: 'Sambharam (spiced buttermilk)' },
+    after: { mango: 'What a sweet mango!', banana: 'That was a good banana!', watermelon: 'Cool and juicy!', laddu: 'So soft and sweet!', payasam: 'Tastes like Onam!', sambharam: 'Cool and spicy. Just right for a hot day!' }
   }
 };

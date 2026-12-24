@@ -1,11 +1,11 @@
-// Touch: left side is a joystick, the rest of the screen turns the camera, two fingers there zoom.
+// Touch: arrow buttons on the left, the rest of the screen turns the camera, two fingers there zoom.
 // Computer: WASD or arrows, Shift, Space, drag to look, wheel to zoom.
-const RADIUS = 50, KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+const HOLD = 700, ARROWS = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }, KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
 export class Input {
-  constructor(canvas, stick, jumpButton) {
-    this.stick = stick; this.knob = stick.firstElementChild; this.jumpButton = jumpButton;
-    this.keys = new Set(); this.looks = new Map(); this.stickId = null;
+  constructor(canvas, pad, jumpButton) {
+    this.pad = pad; this.pads = new Map(); this.heldAt = 0; this.jumpButton = jumpButton;
+    this.keys = new Set(); this.looks = new Map();
     this.sx = 0; this.sy = 0; this.dx = 0; this.dy = 0; this.zoom = 1; this.jumpAt = -1e9; this.actions = new Set();
     this.enabled = false;
     this.setTouch(matchMedia('(pointer: coarse)').matches);
@@ -46,21 +46,12 @@ export class Input {
     const touch = e.pointerType !== 'mouse';
     this.setTouch(touch);
     try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer already ended */ }
-    if (touch && this.stickId === null && e.clientX < innerWidth * .45) {
-      this.stickId = e.pointerId; this.ox = e.clientX; this.oy = e.clientY;
-      Object.assign(this.stick.style, { left: `${this.ox - 62}px`, top: `${this.oy - 62}px`, bottom: 'auto' });
+    if (touch && this.press(e)) {
+      if (this.pads.size === 1) this.heldAt = performance.now();
     } else this.looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
   moved(e) {
-    if (e.pointerId === this.stickId) {
-      let x = e.clientX - this.ox, y = e.clientY - this.oy;
-      const d = Math.hypot(x, y), k = d > RADIUS ? RADIUS / d : 1;
-      x *= k; y *= k;
-      this.knob.style.transform = `translate(${x}px, ${y}px)`;
-      const live = d > 7;
-      this.sx = live ? x / RADIUS : 0; this.sy = live ? -y / RADIUS : 0;
-      return;
-    }
+    if (this.pads.has(e.pointerId)) { this.press(e, true); return; }
     const p = this.looks.get(e.pointerId);
     if (!p) return;
     const before = this.spread();
@@ -76,20 +67,28 @@ export class Input {
     const [a, b] = [...this.looks.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
-  up(e) { if (e.pointerId === this.stickId) this.release(); this.looks.delete(e.pointerId); }
-  release() {
-    this.stickId = null; this.sx = this.sy = 0;
-    this.knob.style.transform = '';
-    Object.assign(this.stick.style, { left: '', top: '', bottom: '' });
+  // Which arrow a finger is on. Between two arrows means both. A finger that slides off keeps its direction.
+  press(e, sliding = false) {
+    const r = this.pad.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = r.top + r.height / 2 - e.clientY, reach = r.width / 2 + 18;
+    if (!r.width || !sliding && (Math.abs(x) > reach || Math.abs(y) > reach)) return false;
+    if (Math.hypot(x, y) > 12) { const a = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * Math.PI / 4; this.pads.set(e.pointerId, [Math.round(Math.cos(a)), Math.round(Math.sin(a))]); }
+    else if (!sliding) this.pads.set(e.pointerId, [0, 0]);
+    this.sum(); return true;
   }
+  sum() {
+    let x = 0, y = 0; for (const [a, b] of this.pads.values()) { x += a; y += b; }
+    this.sx = Math.sign(x); this.sy = Math.sign(y);
+    for (const b of this.pad.children) { const [i, j] = ARROWS[b.dataset.arrow]; b.classList.toggle('down', !!i && i === this.sx || !!j && j === this.sy); }
+  }
+  up(e) { if (this.pads.delete(e.pointerId)) this.sum(); this.looks.delete(e.pointerId); }
+  release() { this.pads.clear(); this.sum(); }
   reset() { this.release(); this.keys.clear(); this.looks.clear(); this.jumpButton.classList.remove('down'); }
 
   take(name) { return this.actions.delete(name); }
-  // Pedals and steering, each -1 to 1. On touch any push drives; pulling down brakes, then reverses.
+  // Pedals and steering, each -1 to 1. On touch the up and side arrows drive; the down arrow brakes, then reverses.
   drive() {
-    if (this.stickId !== null) {
-      const d = Math.min(1, Math.hypot(this.sx, this.sy));
-      return { pedal: d < .15 ? 0 : this.sy < -.4 ? this.sy : d, steer: Math.sign(this.sx) * Math.abs(this.sx) ** 1.4, brake: false };
+    if (this.pads.size) {
+      return { pedal: this.sy || (this.sx ? .6 : 0), steer: this.sx, brake: false };
     }
     const on = (...k) => k.some(c => this.keys.has(c)) ? 1 : 0;
     return { pedal: on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown'), steer: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), brake: !!on('Space') };
@@ -97,8 +96,8 @@ export class Input {
 
   // Direction (x right, y forward) with length 0 to 1, and whether to run.
   direction() {
-    let x = this.sx, y = this.sy, run = Math.hypot(x, y) > .92;
-    if (!x && !y) {
+    let x = this.sx, y = this.sy, run = performance.now() - this.heldAt > HOLD; // Holding an arrow starts a run.
+    if (x || y) { const d = Math.hypot(x, y); x /= d; y /= d; } else {
       for (const k of this.keys) if (KEYS[k]) { x += KEYS[k][0]; y += KEYS[k][1]; }
       x = Math.sign(x); y = Math.sign(y);
       const d = Math.hypot(x, y) || 1; x /= d; y /= d;

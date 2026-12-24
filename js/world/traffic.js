@@ -19,31 +19,105 @@ export function onLoop(s) {
 // Bus stop, then school.
 const HALTS = [-14 - Z0 - R, LONG + 2 * ARC + WIDE + Z1 - R + 14];
 
+// Where the whole bus would be, so it can plan round bends, where its long front swings wide.
+const WIDTH = 2.2, LENGTH = 6.6, VIEW = 36, SPOTS = [-1.35, 0, 1.35];
+// An auto as circles: three along its length, or one large one if its direction is not known.
+const outline = o => o.heading === undefined ? [[o.x, o.z, 2.6]] : SPOTS.map(k => [o.x + Math.sin(o.heading) * k, o.z + Math.cos(o.heading) * k, 1.35]);
+// The sideways positions, as [distance ahead, from, to], where the bus would touch a circle.
+function blocks(s, circles, far, gap) {
+  const out = [];
+  for (let d = 0; ; d = Math.min(far, d + .5)) {
+    const p = onLoop(s + d), fx = Math.sin(p.heading), fz = Math.cos(p.heading);
+    for (const [cx, cz, r] of circles) {
+      const dx = cx - p.x, dz = cz - p.z, end = Math.max(0, Math.abs(dx * fx + dz * fz) - LENGTH), reach = r + gap;
+      if (end < reach) { const side = dx * fz - dz * fx, w = WIDTH + Math.sqrt(reach * reach - end * end); out.push([d, side - w, side + w]); }
+    }
+    if (d >= far) return out;
+  }
+}
+// How far the bus can go at this sideways position, up to far.
+const room = (list, shift, far) => { for (const [d, lo, hi] of list) if (shift > lo && shift < hi) return d - .5; return far; };
+const touches = (s, shift, circles, gap) => blocks(s, circles, 0, gap).some(([, lo, hi]) => shift > lo && shift < hi);
+// Where to steer: the easiest free way through everything ahead, worked out backwards from the far end. The grid is
+// sideways positions against distance ahead. The bus may also move sideways while it waits.
+const LEFT = -8, GRID = .25, COUNT = 65;
+// Which positions would brush a building or a post, worked out once for every metre of the road.
+function sides(solids) {
+  const dots = [];
+  for (const { min, max } of solids) {
+    if (max.y < .9 || min.y > 5) continue;
+    const nx = Math.ceil((max.x - min.x) / 1.2) || 1, nz = Math.ceil((max.z - min.z) / 1.2) || 1;
+    if (nx > 40 || nz > 40) continue; // Fields and other large ground pieces.
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (!i || !j || i === nx || j === nz) dots.push([min.x + (max.x - min.x) * i / nx, min.z + (max.z - min.z) * j / nz, .1]);
+  }
+  return Array.from({ length: Math.ceil(LOOP) }, (_, m) => {
+    const row = new Uint8Array(COUNT), p = onLoop(m), close = dots.filter(([x, z]) => Math.hypot(x - p.x, z - p.z) < 17);
+    for (const [, lo, hi] of blocks(m, close, 0, .1)) for (let k = Math.max(0, Math.ceil((lo - LEFT) / GRID)); k < COUNT && LEFT + k * GRID < hi; k++) row[k] = 1;
+    return row;
+  });
+}
+function way(b, circles, brush) {
+  const list = blocks(b.s, circles, VIEW, .15); if (!list.length) return 0;
+  const rows = VIEW * 2 + 1, cost = [], next = [], shut = Array.from({ length: rows }, () => new Uint8Array(COUNT));
+  for (const [d, lo, hi] of list) for (let k = Math.max(0, Math.ceil((lo - LEFT) / GRID)); k < COUNT && LEFT + k * GRID < hi; k++) shut[Math.round(d * 2)][k] = 1;
+  for (let d = rows - 1; d >= 0; d--) {
+    const c = new Float64Array(COUNT), to = new Uint8Array(COUNT), rub = brush[Math.floor((b.s + d / 2) % LOOP)];
+    for (let k = 0; k < COUNT; k++) { const x = LEFT + k * GRID; to[k] = k; c[k] = shut[d][k] ? Infinity : (Math.abs(x) + 4 * Math.max(0, x - 3, -6 - x)) * .1 + (b.plain ? 0 : rub[k] * 3) + (cost[d + 1]?.[k] ?? 0); }
+    for (let k = 1; k < COUNT; k++) if (!shut[d][k] && c[k - 1] + 1 < c[k]) { c[k] = c[k - 1] + 1; to[k] = to[k - 1]; }
+    for (let k = COUNT - 2; k >= 0; k--) if (!shut[d][k] && c[k + 1] + 1 < c[k]) { c[k] = c[k + 1] + 1; to[k] = to[k + 1]; }
+    cost[d] = c; next[d] = to;
+  }
+  // Start from the closest free column, then follow the way.
+  const at = (b.shift - LEFT) / GRID; let k = -1;
+  for (const q of [Math.round(at), Math.floor(at), Math.ceil(at), Math.round(at) - 1, Math.round(at) + 1]) if (cost[0][q] < Infinity) { k = q; break; }
+  if (k < 0) return b.shift;
+  const first = k; let goal = next[0][k];
+  // Move early: aim for the furthest position on the way that can be reached by moving over now.
+  for (let d = 0; d < rows; d++) {
+    k = next[d][k]; let ok = true;
+    for (let q = Math.min(first, k); q <= Math.max(first, k) && ok; q++) ok = !shut[0][q];
+    for (let e = 0; e <= d && ok; e++) ok = !shut[e][k];
+    if (ok) goal = k;
+  }
+  return LEFT + goal * GRID;
+}
+
 export class Buses {
   constructor(scene, solids, build) {
+    this.brush = sides(solids);
     this.all = [0, 1].map(i => {
       const parts = new T.Group(), root = new T.Group();
       build(root, parts); root.add(bake(parts)); scene.add(root);
       const boxes = [-4.6, -1.6, 1.6, 4.6].map(along => ({ along, min: new T.Vector3(), max: new T.Vector3(), camera: false }));
       solids.push(...boxes);
-      return { root, boxes, s: 45 + i * LOOP / 2, speed: SPEED, halt: 0, last: -1, shift: 0, stuck: 0, dodge: 0, pull: 0, honk: 0 };
+      return { root, boxes, s: 45 + i * LOOP / 2, speed: SPEED, halt: 0, last: -1, shift: 0, stuck: 0, dodge: 0, pull: 0, honk: 0, goal: 0, wait: 0, back: 0, plain: false };
     });
     this.update(0, [], () => {});
   }
-  // others: [{ x, z, parked, walking }]. horn(x, z) sounds when someone is in the way.
+  // others: [{ x, z, heading, parked, walking }]. horn(x, z) sounds when someone is in the way.
   update(dt, others, horn) {
     for (const b of this.all) {
       const at = onLoop(b.s), fx = Math.sin(at.heading), fz = Math.cos(at.heading);
-      let stop = false, soft = false, goal = 0;
+      let stop = false, soft = false, goal = 0; const round = [], still = []; // What to steer round, and which of it never moves.
       // Someone driving an auto gets two seconds to move, then the bus steers round them.
       if (b.stuck > 2) b.dodge = 7; else b.dodge -= dt;
       for (const o of others) {
         const dx = o.x - at.x, dz = o.z - at.z, ahead = dx * fx + dz * fz, side = dx * fz - dz * fx;
-        if (o.parked || (b.dodge > 0 && !o.walking)) { if (ahead > -10 && ahead < 17 && Math.abs(side) < 3.7) goal = side > -1.1 ? side - 3.8 : side + 3.8; if (ahead > 6 && ahead < 10.5 && Math.abs(side - b.shift) < 3.3) { stop = true; soft = !o.parked; } }
+        if (o.parked || (b.dodge > 0 && !o.walking)) { if (Math.hypot(dx, dz) < 50) { const c = outline(o); if (!touches(b.s, b.shift, c, 0)) { round.push(...c); if (o.parked) still.push(...c); } } }
         else if (ahead > 0 && ahead < 13 && Math.abs(side - b.shift) < (o.walking ? 2.7 : 3.2)) stop = soft = true;
       }
       for (const c of this.all) if (c !== b && ((c.s - b.s) % LOOP + LOOP) % LOOP < 22) { stop = true; soft = false; }
-      b.shift += Math.sign(goal - b.shift) * Math.min(Math.abs(goal - b.shift), dt * 3.2);
+      if (round.length) {
+        if ((b.wait -= dt) <= 0) { b.wait = .1; b.goal = way(b, round, this.brush); }
+        goal = b.goal;
+        const far = b.speed * b.speed / 56 + 1;
+        if (room(blocks(b.s, round, far, .1), b.shift, far) < far) { stop = true; soft = room(blocks(b.s, still, far, .1), b.shift, far) === far; }
+      }
+      else { b.wait = 0; b.plain = false; }
+      // Boxed in by something parked: back up, then take the simplest way past.
+      if (stop && !soft && still.length && b.back <= 0 && b.stuck > 3 && room(blocks(b.s, still, 2, .1), b.shift, 2) < 2) { b.back = 12; b.plain = true; b.stuck = 0; }
+      const shift = b.shift + Math.sign(goal - b.shift) * Math.min(Math.abs(goal - b.shift), dt * 3.2);
+      if (!touches(b.s, shift, still, .05)) b.shift = shift;
       HALTS.forEach((h, i) => { const d = ((h - b.s) % LOOP + LOOP) % LOOP; if (d < .6 && b.last !== i) { b.halt = 5; b.last = i; } });
       if (b.halt > 0) { b.halt -= dt; b.speed = 0; }
       else {
@@ -55,7 +129,13 @@ export class Buses {
       b.stuck = stop && b.halt <= 0 && b.speed < 1.1 ? b.stuck + dt : 0;
       if (b.stuck > 1.5 && (b.honk -= dt) <= 0) { b.honk = 5; horn(at.x, at.z); }
       const pull = b.pull * Math.min(1, dt * 1.5); b.pull -= pull;
-      b.s = (b.s + b.speed * dt + pull + LOOP) % LOOP;
+      if (b.back > 0) {
+        b.back -= 3 * dt; b.speed = 0;
+        const r = (b.s - 3 * dt + LOOP) % LOOP, behind = this.all.some(c => c !== b && ((b.s - c.s) % LOOP + LOOP) % LOOP < 18);
+        if (behind || touches(r, b.shift, still, 0) || others.some(o => o.walking && touches(r, b.shift, [[o.x, o.z, 1]], 0))) b.back = 0; else b.s = r;
+      }
+      const s = (b.s + b.speed * dt + pull + LOOP) % LOOP;
+      if (touches(s, b.shift, still, 0)) b.speed = 0; else b.s = s; // Never into something parked.
       const p = onLoop(b.s), gx = Math.sin(p.heading), gz = Math.cos(p.heading), x = p.x + gz * b.shift, z = p.z - gx * b.shift;
       b.x = x; b.z = z;
       b.root.position.set(x, 0, z); b.root.rotation.y = p.heading;

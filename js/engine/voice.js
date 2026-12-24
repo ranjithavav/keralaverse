@@ -1,9 +1,10 @@
-// Voices. The phone or computer reads the words aloud when it has a voice of its own for the language.
+// Voices. Malayalam lines are sound files in voice/ml, made with a computer voice, because few phones have a Malayalam voice.
+// For everything else, the phone or computer reads the words aloud when it has a voice of its own for the language.
 // Otherwise the person speaks in a made-up cartoon voice that follows the length and vowels of the words.
 import { audio } from './sound.js';
 
 const synth = window.speechSynthesis;
-let on = true, current = null, until = 0, timer, parts = [], silent = false;
+let on = true, turn = 0, current = null, until = 0, timer, parts = [], silent = false;
 // Only voices stored on the device, so no words are sent anywhere. Indian English comes first.
 const HER = /female|zira|heera|hazel|susan|samantha|veena|karen|moira|tessa|victoria|sobhana/i;
 function voiceFor(lang, high) {
@@ -14,6 +15,7 @@ function voiceFor(lang, high) {
 try { synth?.getVoices(); } catch { /* some browsers load their voices only after being asked */ }
 
 export function hush() {
+  turn++;
   clearTimeout(timer); until = 0;
   if (current) { current.onstart = current.onend = current.onerror = null; current = null; synth.cancel(); }
   for (const p of parts) { try { p.stop(); } catch { /* already finished */ } }
@@ -22,8 +24,34 @@ export function hush() {
 export function setVoices(value) { on = value; if (!on) hush(); }
 export const talking = () => performance.now() < until;
 
+const clips = new Map();
+function clip(file, ctx) {
+  if (!clips.has(file)) {
+    const got = fetch(`voice/ml/${file}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => ctx.decodeAudioData(b));
+    got.catch(() => clips.delete(file)); // Try again next time.
+    clips.set(file, got);
+  }
+  return clips.get(file);
+}
+// file: the recording of these words, if there is one.
+export function speak(text, lang, pitch = 1, pace = 1, file = '') {
+  const ctx = audio();
+  if (lang !== 'ml' || !file || !on || !ctx) return speakAloud(text, lang, pitch, pace);
+  hush();
+  const mine = turn, instead = () => { if (mine === turn) speakAloud(text, lang, pitch, pace); };
+  until = performance.now() + 4000;
+  timer = setTimeout(instead, 4000); // Too slow a connection.
+  clip(file, ctx).then(sound => {
+    if (mine !== turn) return;
+    clearTimeout(timer);
+    const s = ctx.createBufferSource(); s.buffer = sound; s.connect(ctx.destination); s.start(); parts = [s];
+    until = performance.now() + sound.duration * 1000;
+  }).catch(instead);
+  return 'recording';
+}
+
 // pitch: 1 is an ordinary man, higher for women and children. pace: 1 is ordinary.
-export function speak(text, lang, pitch = 1, pace = 1) {
+function speakAloud(text, lang, pitch, pace) {
   hush();
   if (!on || !text) return 'off';
   const v = silent ? null : voiceFor(lang, pitch > 1.2);

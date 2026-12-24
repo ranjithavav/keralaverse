@@ -1,12 +1,13 @@
 // Private rooms. One player hosts; everyone else connects to them and they pass messages on.
 // Everything that arrives is checked here, because it comes from someone else's device.
-// Names and messages travel as numbers and ids from fixed lists, so nobody can send their own words.
+// Messages travel as ids from a fixed list, so nobody can send their own words. A name can be typed, and it is
+// cut down to a few letters and numbers both before it is sent and when it arrives.
 import { cleanContest } from '../game/onam.js';
 import { tidy } from '../player/look.js';
 import { BOUNDS } from '../world/bounds.js';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', SRI = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
-const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'keralaverse-room-', VERSION = 2;
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'keralaverse-room-', VERSION = 3;
 export const CODE = 6, MOST = 8, COLOURS = 8, ANIMALS = 10;
 export const PHRASES = ['hi', 'come', 'follow', 'wait', 'drive', 'tea', 'pond', 'great', 'thanks', 'yes', 'no', 'bye'];
 export const MODES = { walk: 0, drive: 1, work: 2, menu: 3 };
@@ -16,7 +17,15 @@ const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) ? Math.mi
 const whole = (v, below) => Number.isInteger(v) && v >= 0 && v < below;
 export const makeCode = () => [...crypto.getRandomValues(new Uint32Array(CODE))].map(n => LETTERS[n % LETTERS.length]).join('');
 export const cleanCode = s => [...String(s ?? '').toUpperCase()].filter(c => LETTERS.includes(c)).slice(0, CODE).join('');
-export const cleanName = n => Array.isArray(n) && whole(n[0], COLOURS) && whole(n[1], ANIMALS) ? [n[0], n[1]] : [0, 0];
+// A name someone typed: letters of any language, spaces and at most 4 digits, so a phone number does not fit.
+export const NAME = 16;
+export function typedName(s) {
+  let digits = 0;
+  const ok = typeof s === 'string' ? s.slice(0, 200).normalize('NFC').replace(/[\u3164\u115f\u1160\uffa0]/g, '').replace(/[^\p{L}\p{M}\p{N}\u200c\u200d ]/gu, '').replace(/\p{N}/gu, d => ++digits > 4 ? '' : d).replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/^[\p{M}\u200c\u200d\s]+/u, '').replace(/\s+/g, ' ') : '';
+  const name = [...ok].slice(0, NAME).join('').replace(/[\s\u200c]+$/u, '');
+  return /[\p{L}\p{N}]/u.test(name) ? name : '';
+}
+export const cleanName = n => typedName(n) ? typedName(n) : Array.isArray(n) && whole(n[0], COLOURS) && whole(n[1], ANIMALS) ? [n[0], n[1]] : [0, 0];
 export const randomName = () => [Math.floor(Math.random() * COLOURS), Math.floor(Math.random() * ANIMALS)];
 // Position, height, direction, speed and what they are doing.
 export function cleanState(s) {
@@ -146,7 +155,7 @@ export class Room {
       this.links.delete(link); this.players.delete(id); this.all({ t: '-', id }); this.open = false; setTimeout(() => link.close(), 400); this.events('left', p);
     }
   }
-  number(name) { let n = 1; const same = [this.self(), ...this.players.values()].filter(p => p.name.join() === name.join()).map(p => p.no); while (same.includes(n)) n++; return n; }
+  number(name) { let n = 1; const same = [this.self(), ...this.players.values()].filter(p => String(p.name).toLowerCase() === String(name).toLowerCase()).map(p => p.no); while (same.includes(n)) n++; return n; }
   self() { const { name, look } = this.give.me(); return { id: this.id, name: cleanName(name), no: this.no ?? 1, look: tidy(look), state: null }; }
 
   fromGuest(link, p, m) {
@@ -166,7 +175,7 @@ export class Room {
       this.players.set(p.id, p); this.all({ t: '+', p: show(p) }, link); this.events('joined', p);
     } else if (m.t === 's') p.state = cleanState(m.s) ?? p.state;
     else if (m.t === 'o') { const a = cleanAct(m.a); if (a) this.events('act', { id: p.id, a }); }
-    else if (m.t === 'l') { p.look = tidy(m.l); this.all({ t: 'l', id: p.id, l: p.look }, link); this.events('look', p); }
+    else if (m.t === 'l' && now - (p.dressed ?? 0) >= 400) { p.dressed = now; p.look = tidy(m.l); this.all({ t: 'l', id: p.id, l: p.look }, link); this.events('look', p); }
     else if (m.t === 'c' && PHRASES.includes(m.c) && now - p.said >= CHAT_GAP * .8) { p.said = now; this.all({ t: 'c', id: p.id, c: m.c }, link); this.hear(p, m.c); }
   }
   fromHost(m) {
