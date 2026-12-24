@@ -23,7 +23,7 @@ export const MISSIONS = [
   { id: 'harvest', from: 'kuttan', kind: 'collect', item: 'rice', coins: 60, spots: [[13, -5], [17, 2], [21, -4], [25, 3], [28, -5], [14, 14], [20, 20], [27, 15]] },
   { id: 'school', from: 'leela', kind: 'meet', who: ['unni'], coins: 40 },
   { id: 'lunch', from: 'sarasu', kind: 'meet', who: ['leela'], coins: 70, seconds: 25, level: 2 },
-  { id: 'jasmine', from: 'ammini', kind: 'collect', item: 'flower', coins: 50, spots: [[6.4, -39], [20, -36.5], [22, -50], [6.6, -62], [18, -75], [46, -46.5]] },
+  { id: 'jasmine', from: 'ammini', kind: 'collect', item: 'flower', coins: 50, spots: [[6.4, -39], [27.5, -37], [22, -50], [6.6, -62], [18, -75], [46, -46.5]] },
   { id: 'tour', from: 'vasu', kind: 'count', event: 'places', n: 6, coins: 50 },
   { id: 'lamps', from: 'paru', kind: 'collect', item: 'lamp', coins: 80, level: 2, spots: [[-6.4, 31], [6.4, 30], [-6.4, -24.5], [6.6, -36.5], [-6.4, -71], [6.6, -80]] }
 ];

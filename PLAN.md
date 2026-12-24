@@ -56,7 +56,7 @@ One small, polished village, and nothing outside it.
 | Part | What is included |
 |---|---|
 | Map | A loop of village roads with houses, a chaya kada, a school, a bus stop, paddy fields and coconut palms |
-| Buildings | 14 traditional Kerala houses (tiled roof, carved gable, pillared veranda, tulsi plant), a school and 3 shops; only the chaya kada can be used at first |
+| Buildings | 14 traditional Kerala houses (tiled roof, carved gable, pillared veranda, tulsi plant), a school, 6 shops and 3 malls; only the chaya kada can be used at first |
 | Jobs | Auto driver and chaya kada |
 | Vehicles | Auto and bicycle; buses drive by themselves |
 | People | About 10 villagers |

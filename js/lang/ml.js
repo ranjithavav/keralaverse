@@ -60,7 +60,7 @@ export default {
   },
   menu: { chaya: 'ചായ', black: 'കട്ടൻ ചായ', snack: 'പഴംപൊരി' },
   places: { 'Chaya kada': 'ചായക്കട', 'Bus stop': 'ബസ് സ്റ്റോപ്പ്', 'Paddy fields': 'പാടം', 'Vegetable shop': 'പച്ചക്കറിക്കട', 'Textile shop': 'തുണിക്കട', Pond: 'കുളം' },
-  stops: { chaya: 'ചായക്കട', bus: 'ബസ് സ്റ്റോപ്പ്', vegetable: 'പച്ചക്കറിക്കട', textile: 'തുണിക്കട', north: 'വടക്കേ വീടുകൾ', pond: 'കുളം', school: 'സ്കൂൾ', paddy: 'പാടം', south: 'തെക്കേ വഴി', east: 'കിഴക്കേ വീടുകൾ' },
+  stops: { chaya: 'ചായക്കട', bus: 'ബസ് സ്റ്റോപ്പ്', vegetable: 'പച്ചക്കറിക്കട', textile: 'തുണിക്കട', north: 'വടക്കേ വീടുകൾ', pond: 'കുളം', school: 'സ്കൂൾ', paddy: 'പാടം', south: 'തെക്കേ വഴി', east: 'കിഴക്കേ വീടുകൾ', shops: 'ഗ്രീൻസ്റ്റാർ കടകൾ', kaders: 'കാദേഴ്സ് മാൾ', shoba: 'ശോഭ മാൾ', hilight: 'ഹൈലൈറ്റ് മാൾ' },
   names: {
     raman: 'രാമൻ', suresh: 'സുരേഷ്', gopi: 'ഗോപി', unni: 'ഉണ്ണി', kuttan: 'കുട്ടൻ', leela: 'ലീല', sarasu: 'സരസു', ammini: 'അമ്മിണി', vasu: 'വാസു', paru: 'പാറു',
     Anu: 'അനു', Joseph: 'ജോസഫ്', Fathima: 'ഫാത്തിമ', Biju: 'ബിജു', Meera: 'മീര', Rahul: 'രാഹുൽ', Lakshmi: 'ലക്ഷ്മി', Hari: 'ഹരി'

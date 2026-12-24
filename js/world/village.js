@@ -23,12 +23,17 @@ export const TEMPLES = [
   [-17, 46, PI / 2, 1.2, 'tall', 'ഗുരുവായൂർ ക്ഷേത്രം', 'Guruvayoor Temple'], [41, 1, PI / 2, .9, 'round', 'പയ്യൂർക്കാവ് ദുർഗ്ഗാ ക്ഷേത്രം', 'Payyurkkavu Durga Temple'],
   [26.5, 32.5, 0, .95, 'gate', 'പയ്യൂർ സുബ്രഹ്മണ്യസ്വാമി ക്ഷേത്രം', 'Payyur Subrahmanyaswami Temple'], [44.5, -57, 0, .85, 'grove', 'മഹർഷിക്കാവ് ക്ഷേത്രം', 'Maharshikkavu Temple']
 ];
-// Boards beside the road: x, z, 1 if read by people going north or -1 going south, and the town.
+// Boards beside the road: x, z, which way its readers are going (1 north, -1 south, 'east' or 'west'), and the town.
 const TOWNS = [
   [6.7, -5.5, 1, 'ഗുരുവായൂർ', 'Guruvayoor'], [-6.6, -40.3, 1, 'കുന്നംകുളം', 'Kunnamkulam'], [6.7, -93, 1, 'ചൂണ്ടൽ', 'Choondal'],
-  [6.7, 41.6, -1, 'കേച്ചേരി', 'Kecheri'], [48, -36.5, 1, 'കൂനംമൂച്ചി', 'Koonammuchi'], [59.8, 39.5, -1, 'പെരിങ്ങോട്', 'Peringodu']
+  [6.7, 41.6, -1, 'കേച്ചേരി', 'Kecheri'], [48.2, -24, 1, 'കൂനംമൂച്ചി', 'Koonammuchi'], [59.8, 39.5, -1, 'പെരിങ്ങോട്', 'Peringodu'],
+  [48.4, 13, -1, 'പറന്നൂർ', 'Parannur'], [48.2, -69, 1, 'അരിയന്നൂർ', 'Ariyannur'], [6.7, 27, 1, 'ചാവക്കാട്', 'Chavakkad'], [20, -91.6, 'east', 'പാവറട്ടി', 'Pavaratty'], [22, 52.2, 'west', 'കാഞ്ഞാണി', 'Kanjani']
 ];
-export const SHOPS = [[-10.5, -4], [-10.5, -52], [10.5, -51]];
+export const SHOPS = [[-10.5, -4], [-10.5, -52], [10.5, -51], [24.6, -31.3], [34.2, -31.3], [43.8, -31.3]];
+// Malls, seen from outside only: x, z, direction they face, wall colour, trim colour, and their names.
+export const MALLS = [
+  [-17, -100.5, 1, 0xf3ead8, 0xc42a4a, 'കാദേഴ്സ് മാൾ', 'Kaders Mall'], [69, 48.5, -1, 0xe6eef2, 0x2c5f9e, 'ശോഭ മാൾ', 'Shoba Mall'], [69, -98.5, -1, 0xf6f1e4, 0xe0752a, 'ഹൈലൈറ്റ് മാൾ', 'Hi Light Mall']
+];
 const WET = [...PADDIES, POND];
 export const isWet = (x, z) => WET.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2);
 
@@ -228,6 +233,43 @@ const clothStock = g => {
   cs.forEach((c, i) => { box(g, -2.8 + i * 1.05, 3, -2.1, .85, 2, .1, c); box(g, -2.8 + i * 1.05, 2.1, -2.03, .85, .16, .06, C.gold); });
   for (let i = 0; i < 9; i++) box(g, -3 + (i % 3) * 1.3, 1.92 + Math.floor(i / 3) * .2, 1.3, 1, .18, .8, cs[(i * 2) % 6]);
 };
+const grocery = g => {
+  const cs = [0x3c9a45, 0xf7c92b, 0xc8402a, 0xf1e3c2, 0x2c5f9e];
+  for (let j = 0; j < 3; j++) { box(g, 0, 1.5 + j, -2.05, 7, .1, .5, C.wood); for (let i = 0; i < 12; i++) box(g, -3.2 + i * .58, 1.8 + j, -2.05, .36, .5, .3, cs[(i + j * 2) % 5]); }
+  for (let i = 0; i < 6; i++) box(g, -3.2 + i * .7, 2, 1.3, .5, .4, .7, cs[(i * 3) % 5]);
+};
+const vessels = g => {
+  for (let j = 0; j < 2; j++) { box(g, 0, 1.9 + j * 1.2, -2.05, 7, .1, .6, C.wood); for (let i = 0; i < 8; i++) { cyl(g, -3 + i * .86, 2.2 + j * 1.2, -2.05, .2, .5, (i + j) % 2 ? C.gold : 0xc9ccd0, .32); cyl(g, -3 + i * .86, 2.48 + j * 1.2, -2.05, .26, .08, (i + j) % 2 ? C.gold : 0xc9ccd0); } }
+  for (let i = 0; i < 4; i++) { cyl(g, -3 + i * 1.05, 1.9, 1.3, .3, .14, C.gold); cyl(g, -3 + i * 1.05, 2.15, 1.3, .06, .5, C.gold); cyl(g, -3 + i * 1.05, 2.42, 1.3, .1, .1, C.gold, .26); }
+};
+const sacks = g => {
+  [0xe8d28a, 0xb0603f, 0xfffaf0, 0x7fa63a].forEach((c, i) => { cyl(g, 1.6 + (i % 2) * 1.1, .75, .4 + Math.floor(i / 2) * 1.1, .45, .9, 0xcbb489, .5); cyl(g, 1.6 + (i % 2) * 1.1, 1.24, .4 + Math.floor(i / 2) * 1.1, .4, .14, c, .15); });
+  for (let j = 0; j < 2; j++) { box(g, 0, 2 + j, -2.05, 7, .1, .5, C.wood); for (let i = 0; i < 9; i++) cyl(g, -3.1 + i * .76, 2.32 + j, -2.05, .2, .55, [0xc8402a, 0xe0a526, 0x2c8c74][(i + j) % 3]); }
+  for (let i = 0; i < 4; i++) cyl(g, -3 + i * 1.05, 2.05, 1.3, .3, .5, [0xe0a526, 0xf1e3c2, 0xb0603f, 0x7fa63a][i], .26);
+};
+// Three floors of glass and a big name. The front is on +z before turning.
+function mall(scene, p, x, z, rot, wall, trim, ml, en) {
+  const g = group(p, x, 0, z, rot);
+  solid(box(g, 0, .15, .8, 14, .3, 13, 0xb9b4aa));
+  solid(box(g, 0, 5.6, -.6, 13, 10.8, 10, wall));
+  for (let f = 0; f < 3; f++) {
+    const y = 2.1 + f * 3.3;
+    for (let i = 0; i < 6; i++) { const k = -5 + i * 2; if (f || Math.abs(k) > 2) box(g, k, y, 4.42, 1.8, 2.5, .08, GLASS); }
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) box(g, s * 6.52, y, -4 + i * 2.3, .08, 1.9, 1.7, GLASS);
+    box(g, 0, y + 1.6, -.6, 13.5, .5, 10.5, trim);
+  }
+  // Tall fins at the corners, a roof edge, and machines on the roof.
+  for (const k of [-6.4, 6.4]) solid(box(g, k, 6.2, 4.5, .7, 12, .9, trim));
+  box(g, 0, 11.3, -.6, 13.3, .7, 10.3, wall);
+  for (const [a, b] of [[-3.5, -2.5], [3, -3]]) { box(g, a, 12, b, 2.6, 1.2, 1.8, 0x9aa3a0); cyl(g, a, 12.7, b, .6, .2, 0x33383d); }
+  // Glass doors under a canopy, and shop windows on both sides.
+  box(g, 0, 1.75, 4.44, 4, 2.9, .1, 0x33383d); for (const k of [-1, 1]) { box(g, k * .92, 1.7, 4.5, 1.65, 2.6, .06, GLASS); box(g, k * .2, 1.7, 4.56, .07, 1, .07, 0xc9ccd0); }
+  solid(box(g, 0, 3.6, 5.7, 6, .25, 2.8, trim)); for (const k of [-2.7, 2.7]) solid(cyl(g, k, 1.9, 6.8, .12, 3.3, 0xc9ccd0, .12, 8), 'post');
+  [[-5, 0xc42a4a], [-3.6, 0xf7c92b], [3.6, 0x2c8c74], [5, 0x8d3fa8]].forEach(([k, c]) => { box(g, k, 1.7, 4.5, .7, 1.5, .06, c); box(g, k, 2.6, 4.5, .3, .3, .06, 0xd19a6b); });
+  box(g, 0, 8.7, 4.62, 9.4, 2.6, .3, 0xfffdf6);
+  sign(scene, g, [ml, en], 0, 8.7, 4.79, 9.1, 2.35, '#fffdf6', '#' + new T.Color(trim).lerp(new T.Color(0), .3).getHexString());
+  for (const k of [-5.2, 5.2]) { solid(box(g, k, .6, 6.5, 2.2, .7, .8, 0x8f8b82), 'post'); for (let i = 0; i < 4; i++) add(g, new T.IcosahedronGeometry(.36, 0), i % 2 ? 0x3c9a45 : 0x58b552, k - .75 + i * .5, 1.15, 6.5); }
+}
 export function wheel(p, x, y, z, r, w = .35) {
   cyl(p, x, y, z, r, w, 0x1d1d1f, r, 14).rotation.z = PI / 2;
   cyl(p, x, y, z, r * .5, w + .04, 0xc9ccd0, r * .5, 10).rotation.z = PI / 2;
@@ -302,6 +344,10 @@ export function buildVillage(scene, phone) {
   shop(scene, p, -10.5, -4, L, 0x2f9a92, ['ചായക്കട', 'Chaya Kada'], '#f4c430', teaStock);
   shop(scene, p, -10.5, -52, L, 0x86b35a, ['പച്ചക്കറി', 'Vegetables'], '#24633a', vegStock);
   shop(scene, p, 10.5, -51, -L, 0xd98fa6, ['തുണിക്കട', 'Textiles'], '#7d2550', clothStock);
+  shop(scene, p, 24.6, -31.3, PI, 0x7fb069, ['ഗ്രീൻസ്റ്റാർ', 'Greenstar'], '#1f7a3d', grocery);
+  shop(scene, p, 34.2, -31.3, PI, 0xe8c27a, ['വെങ്കടേശ്വര', 'Venkateswara'], '#8a2318', vessels);
+  shop(scene, p, 43.8, -31.3, PI, 0x8fb7d1, ['തരകൻ', 'Tharakan'], '#24507d', sacks);
+  for (const [x, z, face, ...rest] of MALLS) mall(scene, p, x, z, face * L, ...rest);
   busStop(scene, p, 8, -14, -L);
   const n = phone ? 750 : 1700;
   for (const [x, z, w, d] of PADDIES) paddy(scene, p, x, z, w, d, n);
@@ -309,10 +355,10 @@ export function buildVillage(scene, phone) {
   box(p, 32, .0, -58, 12, .12, 12, 0x3f9fae);
   for (const k of [-1, 1]) { solid(box(p, 32 + k * 6.5, .3, -58, 1, .6, 14, C.laterite), 'post'); solid(box(p, 32, .3, -58 + k * 6.5, 14, .6, 1, C.laterite), 'post'); }
 
-  [[-7, -12.5], [-20, -10], [-21, -28], [-8, -29], [8.5, -24], [-7.5, -45], [35, 8], [36, -8], [-22, 4], [-19, 7], [20, -48], [-24, -46], [40, -31], [8.5, -58], [-8, -60],
-   [-25, 20], [-24, 35], [-24, -60], [-25, -76], [24, -76], [26, -90], [-7, -76], [7, -75], [-7, 21], [41, -48], [46, -8], [44, -26], [61, 24], [61, 2], [61, -32], [61, -52], [61, -70], [61, -90], [72, 44], [30, 54], [12, 53], [44, 54], [24, -104], [44, -105], [66, -104], [-28, 53]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
+  [[-7, -12.5], [-20, -10], [-21, -28], [-8, -29], [8.5, -24], [-7.5, -45], [35, 8], [36, -8], [-22, 4], [-19, 7], [20, -48], [-24, -46], [8.5, -58], [-8, -60],
+   [-25, 20], [-24, 35], [-24, -60], [-25, -76], [24, -76], [26, -90], [-7, -76], [7, -75], [-7, 21], [41, -48], [46, -8], [44, -26], [61, 24], [61, 2], [61, -32], [61, -52], [61, -70], [61, -90], [30, 54], [12, 53], [44, 54], [24, -104], [44, -105], [-28, 53]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
   for (let i = 0; i < 9; i++) { palm(p, -37 - i % 3, 55 - i * 19, 9 + i % 3); palm(p, 84 + i % 3, 52 - i * 19, 9 + i % 3); }
-  [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [22, -29.5], [74, 2], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
+  [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [74, 2], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
 
   // Laterite wall around the village. The invisible part is taller, so it cannot be jumped.
   const { x0, x1, z0, z1 } = BOUNDS, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -325,7 +371,7 @@ export function buildVillage(scene, phone) {
   for (const t of TEMPLES) temple(scene, p, ...t);
   for (const [x, z] of [[38, -54], [38.6, -62], [50.4, -55], [50.6, -61], [44, -65]]) palm(p, x, z, 7.5);
   for (const [x, z, way, ml, en] of TOWNS) {
-    const g = group(p, x, 0, z, way > 0 ? 0 : PI);
+    const g = group(p, x, 0, z, { 1: 0, '-1': PI, east: -L, west: L }[way]);
     for (const k of [-1.35, 1.35]) solid(cyl(g, k, 2.4, -.12, .09, 4.8, 0x9aa3a0, .09, 7), 'post');
     box(g, 0, 4.1, 0, 3.6, 1.6, .1, 0xfffdf6); sign(scene, g, [ml, en], 0, 4.1, .06, 3.4, 1.4, '#0f6b3c', '#fffdf6');
   }

@@ -10,7 +10,8 @@ export const STOPS = [
   { name: 'vegetable', x: 0, z: -51, px: -5.2, pz: -50.5 }, { name: 'textile', x: 0, z: -53, px: 5.7, pz: -53 },
   { name: 'north', x: 0, z: -86, px: -5.4, pz: -86 }, { name: 'pond', x: 32, z: -42, px: 32, pz: -46.8 },
   { name: 'school', x: 54, z: -14, px: 59, pz: -14 }, { name: 'paddy', x: 54, z: 6, px: 48.2, pz: 6 },
-  { name: 'south', x: 27, z: 46, px: 27, pz: 40.4 }, { name: 'east', x: 54, z: -72, px: 59, pz: -72 }
+  { name: 'south', x: 27, z: 46, px: 27, pz: 40.4 }, { name: 'east', x: 54, z: -72, px: 59, pz: -72 },
+  { name: 'shops', x: 36, z: -42, px: 36, pz: -37.2 }, { name: 'kaders', x: 0, z: -94, px: -5.4, pz: -94 }, { name: 'shoba', x: 54, z: 41, px: 58.6, pz: 42.4 }, { name: 'hilight', x: 54, z: -92, px: 59, pz: -92 }
 ];
 
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
