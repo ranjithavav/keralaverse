@@ -11,7 +11,7 @@ export const nameOf = p => t('friend.name', { colour: t(`friend.colours.${p.name
 
 // Words on a rounded card that always faces the camera.
 function card(text, bg, fg, height) {
-  const c = document.createElement('canvas'), q = c.getContext('2d'), font = '600 40px "Segoe UI","Nirmala UI","Noto Sans Malayalam",sans-serif';
+  const c = document.createElement('canvas'), q = c.getContext('2d'), font = '600 40px "Manjari","Segoe UI","Nirmala UI","Noto Sans Malayalam",sans-serif';
   q.font = font; c.width = Math.ceil(q.measureText(text).width) + 48; c.height = 72;
   q.font = font; q.fillStyle = bg; q.beginPath(); q.roundRect(0, 0, c.width, c.height, 18); q.fill();
   q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(text, c.width / 2, 39);

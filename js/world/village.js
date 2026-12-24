@@ -42,7 +42,7 @@ function sign(scene, parent, lines, x, y, z, w, h, bg, fg) {
   q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle';
   lines.forEach((t, i) => {
     let f = c.height / lines.length * .68;
-    do { q.font = `bold ${f}px "Nirmala UI","Noto Sans Malayalam","Segoe UI",sans-serif`; f -= 2; } while (q.measureText(t).width > 470);
+    do { q.font = `bold ${f}px "Manjari","Nirmala UI","Noto Sans Malayalam","Segoe UI",sans-serif`; f -= 2; } while (q.measureText(t).width > 470);
     q.fillText(t, 256, c.height * (i + .54) / lines.length);
   });
   const map = new T.CanvasTexture(c);

@@ -468,4 +468,7 @@ function start() {
   if (new URLSearchParams(location.search).has('debug')) window.game = { friends, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
+// The village signs are painted once, so the Malayalam font has to be here first. Slow connections go ahead without it.
+const fonts = [400, 700].map(w => document.fonts.load(`${w} 20px "Manjari"`, 'മ'));
+await Promise.race([Promise.allSettled(fonts), new Promise(r => setTimeout(r, 2500))]);
 try { start(); } catch (e) { console.error(e); fail(t('ui.crash')); }
