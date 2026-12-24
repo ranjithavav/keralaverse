@@ -1,11 +1,12 @@
 // Private rooms. One player hosts; everyone else connects to them and they pass messages on.
 // Everything that arrives is checked here, because it comes from someone else's device.
 // Names and messages travel as numbers and ids from fixed lists, so nobody can send their own words.
+import { cleanContest } from '../game/onam.js';
 import { tidy } from '../player/look.js';
 import { BOUNDS } from '../world/bounds.js';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', SRI = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
-const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'keralaverse-room-', VERSION = 1;
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'keralaverse-room-', VERSION = 2;
 export const CODE = 6, MOST = 8, COLOURS = 8, ANIMALS = 10;
 export const PHRASES = ['hi', 'come', 'follow', 'wait', 'drive', 'tea', 'pond', 'great', 'thanks', 'yes', 'no', 'bye'];
 export const MODES = { walk: 0, drive: 1, work: 2, menu: 3 };
@@ -30,6 +31,8 @@ export function cleanWorld(w) {
 }
 const cleanPlayer = p => p && whole(p.id, 1e6) ? { id: p.id, name: cleanName(p.name), no: whole(p.no, 100) ? p.no : 1, look: tidy(p.look), state: cleanState(p.state) } : null;
 
+const cleanAct = a => ['join', 'go', 'leave'].includes(a) ? a : Array.isArray(a) && whole(a[0], 100) && whole(a[1], 100) ? [a[0], a[1]] : null;
+
 let library;
 function loadPeer() {
   if (window.Peer) return Promise.resolve(window.Peer);
@@ -42,8 +45,8 @@ function loadPeer() {
 }
 
 export class Room {
-  // give: { me() -> { name, look }, state(), world() }
-  // events(type, data): open, failed(reason), closed(reason), joined, left, look, said({ player, phrase }), world
+  // give: { me() -> { name, look }, state(), world(), contest(all) -> the Onam contest if it changed, or always when all is true }
+  // events(type, data): open, failed(reason), closed(reason), joined, left, look, said({ player, phrase }), world, contest, act({ id, a })
   constructor(give, events, getPeer = loadPeer) {
     Object.assign(this, { give, events, getPeer, status: 'off', hosting: false, code: '', open: true, players: new Map(), links: new Map(), muted: false });
   }
@@ -117,6 +120,7 @@ export class Room {
     for (const [link, p] of [...this.links]) if (now - p.heard > PATIENCE) this.drop(link);
     this.all({ t: 'a', a: [[0, state], ...[...this.players.values()].filter(p => p.state).map(p => [p.id, p.state])] });
     if (this.ticks % 10 === 1) this.all({ t: 'w', w: this.give.world() });
+    const o = this.give.contest(this.ticks % 10 === 1); if (o !== undefined) this.all({ t: 'o', o });
   }
   all(m, but) { for (const [link, p] of this.links) if (p.id !== undefined && link !== but && link.open) link.send(m); }
 
@@ -161,6 +165,7 @@ export class Room {
       link.send({ t: 'in', id: p.id, no: p.no, all: [this.self(), ...this.players.values()].map(show), w: this.give.world() });
       this.players.set(p.id, p); this.all({ t: '+', p: show(p) }, link); this.events('joined', p);
     } else if (m.t === 's') p.state = cleanState(m.s) ?? p.state;
+    else if (m.t === 'o') { const a = cleanAct(m.a); if (a) this.events('act', { id: p.id, a }); }
     else if (m.t === 'l') { p.look = tidy(m.l); this.all({ t: 'l', id: p.id, l: p.look }, link); this.events('look', p); }
     else if (m.t === 'c' && PHRASES.includes(m.c) && now - p.said >= CHAT_GAP * .8) { p.said = now; this.all({ t: 'c', id: p.id, c: m.c }, link); this.hear(p, m.c); }
   }
@@ -179,6 +184,7 @@ export class Room {
     const p = this.players.get(m.id);
     if (m.t === 'a' && Array.isArray(m.a)) { for (const e of m.a.slice(0, MOST)) if (Array.isArray(e)) { const who = this.players.get(e[0]); if (who) who.state = cleanState(e[1]) ?? who.state; } }
     else if (m.t === 'w') this.news(m.w);
+    else if (m.t === 'o') { const o = cleanContest(m.o); if (o !== undefined) this.events('contest', o); }
     else if (m.t === '+') { const q = cleanPlayer(m.p); if (q && q.id !== this.id && !this.players.has(q.id) && this.players.size < MOST - 1) { this.players.set(q.id, q); this.events('joined', q); } }
     else if (m.t === '-' && p) { this.players.delete(p.id); this.events('left', p); }
     else if (m.t === 'l' && p) { p.look = tidy(m.l); this.events('look', p); }

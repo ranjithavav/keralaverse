@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { add, bake, box, colliders, cyl, group, solid } from '../engine/shapes.js';
 import { BOUNDS } from './bounds.js';
+import { ONAM, festival } from './onam-ground.js';
 import { LANES } from './roads.js';
 
 const PI = Math.PI, GLASS = 0x274a54, LAMP = 0x274a55, C = { tile: 0xb5482e, cream: 0xf6ecd2, wood: 0x6b3f25, gold: 0xe0a526, laterite: 0xb0603f };
@@ -245,6 +246,7 @@ export function buildVillage(scene, phone) {
     const a = i / 26 * PI * 2, m = add(flat, new T.SphereGeometry(1, 14, 8), i % 2 ? 0x5fa868 : 0x4d9a62, 22 + Math.cos(a) * 128, -5, -26 + Math.sin(a) * 134);
     m.scale.set(24, 16 + (i * 7 % 11), 24);
   }
+  festival(p, flat, (q, r, c, x, y, z) => add(q, new T.IcosahedronGeometry(r, 1), c, x, y, z));
   const ground = bake(flat);
   ground.children[0].castShadow = false;
   scene.add(ground);
@@ -263,9 +265,9 @@ export function buildVillage(scene, phone) {
   for (const k of [-1, 1]) { solid(box(p, 32 + k * 6.5, .3, -58, 1, .6, 14, C.laterite), 'post'); solid(box(p, 32, .3, -58 + k * 6.5, 14, .6, 1, C.laterite), 'post'); }
 
   [[-7, -12.5], [-20, -10], [-21, -28], [-8, -29], [8.5, -24], [-7.5, -45], [35, 8], [36, -8], [-22, 4], [-19, 7], [20, -48], [-24, -46], [40, -31], [8.5, -58], [-8, -60],
-   [-25, 20], [-24, 35], [-24, -60], [-25, -76], [24, -76], [26, -90], [-7, -76], [7, -75], [-7, 21], [41, -48], [46, -8], [44, -26], [61, 24], [61, 2], [61, -32], [73, -34], [61, -52], [61, -70], [61, -90], [72, 44], [30, 54], [12, 53], [44, 54], [24, -104], [44, -105], [66, -104], [-28, 53]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
+   [-25, 20], [-24, 35], [-24, -60], [-25, -76], [24, -76], [26, -90], [-7, -76], [7, -75], [-7, 21], [41, -48], [46, -8], [44, -26], [61, 24], [61, 2], [61, -32], [61, -52], [61, -70], [61, -90], [72, 44], [30, 54], [12, 53], [44, 54], [24, -104], [44, -105], [66, -104], [-28, 53]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
   for (let i = 0; i < 9; i++) { palm(p, -37 - i % 3, 55 - i * 19, 9 + i % 3); palm(p, 84 + i % 3, 52 - i * 19, 9 + i % 3); }
-  [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [22, -29.5], [62, -44], [74, 2], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
+  [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [22, -29.5], [74, 2], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
 
   // Laterite wall around the village. The invisible part is taller, so it cannot be jumped.
   const { x0, x1, z0, z1 } = BOUNDS, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -281,6 +283,12 @@ export function buildVillage(scene, phone) {
     const g = group(p, x, 0, z, way > 0 ? 0 : PI);
     for (const k of [-1.35, 1.35]) solid(cyl(g, k, 2.4, -.12, .09, 4.8, 0x9aa3a0, .09, 7), 'post');
     box(g, 0, 4.1, 0, 3.6, 1.6, .1, 0xfffdf6); sign(scene, g, [ml, en], 0, 4.1, .06, 3.4, 1.4, '#0f6b3c', '#fffdf6');
+  }
+
+  { // The name of the festival, on a board by the junction.
+    const g = group(p, ONAM.x - 7.2, 0, ONAM.z - 5.6, -PI / 2);
+    for (const k of [-1.5, 1.5]) solid(cyl(g, k, 1.6, -.1, .09, 3.2, C.wood, .09, 7), 'post');
+    box(g, 0, 2.7, 0, 3.9, 1.5, .1, 0xfffdf6); sign(scene, g, ['ഓണപ്പൂക്കളം', 'Onam Pookalam'], 0, 2.7, .06, 3.7, 1.3, '#fff3d6', '#a3231c');
   }
 
   // Street lamps: a post, a glass that glows at night, and a pool of light on the ground.

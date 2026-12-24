@@ -23,10 +23,10 @@ function card(text, bg, fg, height) {
 const scrap = s => { if (s) { s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); } };
 
 export class Friends {
-  // host: { scene, data, keep(), toast(text), state(), world(), setWorld(w), sound }
+  // host: { scene, data, keep(), toast(text), state(), world(), setWorld(w), contest(all), onam(), sound }
   constructor(host) {
     this.host = host; this.shown = new Map(); this.mine = null;
-    this.room = new Room({ me: () => ({ name: host.data.friend, look: host.data.look }), state: host.state, world: host.world }, (type, d) => this.event(type, d));
+    this.room = new Room({ me: () => ({ name: host.data.friend, look: host.data.look }), state: host.state, world: host.world, contest: host.contest }, (type, d) => this.event(type, d));
     const room = this.room;
     $('f-name-new').addEventListener('click', () => { const old = host.data.friend.join(); do host.data.friend = randomName(); while (host.data.friend.join() === old); host.keep(); this.paint(); });
     $('f-make').addEventListener('click', () => { this.note = 'making'; room.host(); this.paint(); });
@@ -63,11 +63,13 @@ export class Friends {
 
   event(type, d) {
     const { host } = this;
-    if (type === 'open') { this.note = this.room.hosting ? 'ready' : 'joined'; $('say').hidden = false; }
+    if (type === 'open') { host.onam().roomChanged(); this.note = this.room.hosting ? 'ready' : 'joined'; $('say').hidden = false; }
     if (type === 'failed' || type === 'closed') { this.clear(); this.note = d; if (type === 'closed') host.toast(t(`friend.notes.${d}`)); }
     if (type === 'joined') { host.toast(t('friend.came', { name: nameOf(d) })); host.sound.board(); }
-    if (type === 'left') { this.take(d.id); host.toast(t('friend.went', { name: nameOf(d) })); }
+    if (type === 'left') { if (this.room.hosting) host.onam().hear(d.id, 'leave'); this.take(d.id); host.toast(t('friend.went', { name: nameOf(d) })); }
     if (type === 'look') this.take(d.id); // Drawn again with the new look on the next frame.
+    if (type === 'contest') { host.onam().follow(d); return; }
+    if (type === 'act') { host.onam().hear(d.id, d.a); return; }
     if (type === 'world') { host.setWorld(d); return; }
     if (type === 'said') { d.player.words = { id: d.phrase, t: HOLD }; host.toast(t('friend.said', { name: nameOf(d.player), words: t(`friend.phrases.${d.phrase}`) })); host.sound.pick(); return; }
     this.paint();
@@ -92,7 +94,7 @@ export class Friends {
 
   // Drawing.
   take(id) { const f = this.shown.get(id); if (!f) return; f.body.remove(); f.auto?.removeFromParent(); scrap(f.tag); scrap(f.said?.card); this.shown.delete(id); }
-  clear() { for (const id of [...this.shown.keys()]) this.take(id); scrap(this.mine?.card); this.mine = null; this.room.no = undefined; $('say').hidden = true; this.menu(false); }
+  clear() { this.host.onam().roomChanged(); for (const id of [...this.shown.keys()]) this.take(id); scrap(this.mine?.card); this.mine = null; this.room.no = undefined; $('say').hidden = true; this.menu(false); }
   relabel() { for (const f of this.shown.values()) { scrap(f.tag); f.tag = null; } this.paint(); }
   update(dt, me) {
     const { scene } = this.host;

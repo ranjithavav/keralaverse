@@ -5,6 +5,7 @@ import * as sound from './engine/sound.js';
 import { AutoJob, PEOPLE } from './game/autojob.js';
 import { MiniMap } from './game/map.js';
 import { MISSIONS, Missions, VILLAGERS, levelOf, xpFor } from './game/missions.js';
+import { Onam } from './game/onam-view.js';
 import { TeaShop } from './game/teashop.js';
 import { TeaShopView } from './game/teashop-view.js';
 import { Villagers } from './game/villagers.js';
@@ -92,7 +93,7 @@ function start() {
     }
   });
 
-  let working = false;
+  let working = false, crafting = false;
   const shop = new TeaShop(PEOPLE.map(([name]) => name), (type, e) => {
     if (type === 'ready' || type === 'fried') sound.ready();
     else if (type === 'poured') { (e.good ? sound.good : sound.tap)(); kada.hint(t(e.good ? 'tea.perfect' : e.early ? 'tea.weak' : 'tea.over')); }
@@ -134,6 +135,7 @@ function start() {
     if (p) list.push({ id: 'person', d: p.d, v: p.v, label: 'ui.talk' });
     if (nearAuto()) list.push({ id: 'auto', d: Math.hypot(body.x - auto.x, body.z - auto.z) - .8, label: 'ui.drive' });
     if (job.state !== 'ride' && shopGap() < 4.2) list.push({ id: 'shop', d: shopGap(), label: 'ui.tea' });
+    if (job.state !== 'ride' && onam.near(body.x, body.z) < 3) list.push({ id: 'onam', d: onam.near(body.x, body.z), label: 'onam.join' });
     return list.sort((a, b) => a.d - b.d)[0] ?? null;
   }
 
@@ -171,7 +173,7 @@ function start() {
     $('m-drop').hidden = !missions.active; $('missions').hidden = false; $('m-close').focus({ preventScroll: true });
   }
   function hideMissions() { $('missions').hidden = true; pause(false); input.actions.clear(); }
-  $('level').addEventListener('click', () => { $('level').blur(); if (playing && !working && !talking) showMissions(); });
+  $('level').addEventListener('click', () => { $('level').blur(); if (playing && !working && !crafting && !talking) showMissions(); });
   $('m-close').addEventListener('click', hideMissions);
   $('m-drop').addEventListener('click', () => { missions.drop(); hideMissions(); });
   addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (talking) endTalk(false); else if (!$('missions').hidden) hideMissions(); });
@@ -189,11 +191,11 @@ function start() {
     $('full').textContent = t(document.fullscreenElement ? 'ui.exitFull' : 'ui.full');
     for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.lang === getLang());
   }
-  $('lang').addEventListener('click', e => { const l = e.target.dataset.lang; if (l) { setLang(data.lang = l); words(); friends.relabel(); keep(); } });
+  $('lang').addEventListener('click', e => { const l = e.target.dataset.lang; if (l) { setLang(data.lang = l); words(); friends.relabel(); onam.label(); keep(); } });
 
   // The menu always shows a sunny morning. The real time and weather come back when you play.
   function openMenu() {
-    if (working || talking || !$('missions').hidden) return;
+    if (working || crafting || talking || !$('missions').hidden) return;
     if (driving && Math.abs(auto.speed) > 2) return toast(t('ui.stopMenu'));
     auto.speed = 0; playing = false; pause(true); $('hud').hidden = true; $('start').hidden = false; friends.menu(false);
     if (!away) away = { hour: sky.hour, wet: sky.wet, raining: sky.raining, left: sky.left };
@@ -264,16 +266,23 @@ function start() {
     camera.lookAt(aim);
   }
 
+  let onam, sent = -1;
   const friends = new Friends({
     scene, data, keep, toast, sound,
-    state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : [body.x, body.y, body.z, heading, playing ? speed : 0, working ? MODES.work : playing ? MODES.walk : MODES.menu],
+    state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : [body.x, body.y, body.z, heading, playing ? speed : 0, working || crafting ? MODES.work : playing ? MODES.walk : MODES.menu],
     world: () => { const { hour, wet, raining, left } = away ?? sky; return { hour, wet, raining, left, buses: buses.all.map(b => b.s) }; },
+    onam: () => onam, contest: all => { const c = onam.contest; if (!all && c.version === sent) return; sent = c.version; return c.pack(); },
     setWorld: ({ hour, wet, raining, left, buses: at }) => {
       const s = away ?? sky, gap = Math.abs(hour - s.hour);
       if (gap > .15 && gap < 23.85) s.hour = hour;
       if (Math.abs(wet - s.wet) > .4) s.wet = wet;
       Object.assign(s, { raining, left }); buses.follow(at);
     }
+  });
+  onam = new Onam({
+    scene, canvas, camera, data, sound, toast, room: () => friends.room, earn: n => { if (n) earn(n); keep(); }, send: a => friends.room.send({ t: 'o', a }),
+    enter(seat) { crafting = true; pause(true); friends.menu(false); $('act').hidden = $('job').hidden = true; $('toast').classList.remove('on'); Object.assign(body, { x: seat.x, y: 0, z: seat.z, vy: 0, grounded: true }); viewY = 0; heading = seat.turn; },
+    leave() { crafting = false; pause(false); input.actions.clear(); shown = 3; yaw = -Math.PI / 2; resize(); }
   });
   function openFriends() { $('start').hidden = true; $('friends').hidden = false; $('friends').scrollTop = 0; friends.paint(); }
   $('friends-open').addEventListener('click', openFriends);
@@ -292,6 +301,7 @@ function start() {
       scene.add(hero.root); hero.root.scale.setScalar(1);
     } else if (near()?.id === 'person') return talk(near().v);
     else if (near()?.id === 'shop') return startShift();
+    else if (near()?.id === 'onam') return onam.join();
     else if (near()?.id === 'auto') {
       driving = true; auto.unpark(); job.start();
       auto.shell.add(hero.root);
@@ -376,6 +386,7 @@ function start() {
     people.update(dt, body.x, body.z, talking);
     for (const v of people.all) { v.body.root.visible = !model; if (!playing) v.mark.visible = false; }
     friends.update(dt, { x: body.x, z: body.z, top: driving ? 5.4 : body.y + 4.2 });
+    onam.update(dt, sky.night);
     sound.ambience({ wet: sky.wet, night: sky.night, speed: auto.speed, driving: driving && playing });
   }
 
@@ -387,6 +398,10 @@ function start() {
       if (shop.open) kada.draw(dt, camera);
       hero.root.visible = false;
       return;
+    }
+    if (crafting) {
+      hero.root.visible = true; hero.root.position.set(body.x, 0, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt);
+      return onam.aim(camera);
     }
     if (!playing) {
       hero.root.visible = !model;
@@ -465,7 +480,7 @@ function start() {
     document.addEventListener('fullscreenchange', words);
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { friends, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { friends, onam, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
 // The village signs are painted once, so the Malayalam font has to be here first. Slow connections go ahead without it.

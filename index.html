@@ -7,7 +7,21 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>KeralaVerse</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="description" content="A free 3D game set in a Kerala village. Drive an auto, serve chaya, make a pookalam and play with friends.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KeralaVerse">
+<meta property="og:title" content="KeralaVerse | കേരളവേഴ്സ്">
+<meta property="og:description" content="A free 3D game set in a Kerala village. Drive an auto, serve chaya, make a pookalam and play with friends.">
+<meta property="og:url" content="https://ranjithavav.github.io/keralaverse/">
+<meta property="og:image" content="https://ranjithavav.github.io/keralaverse/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Kerala village road with a tea shop, a yellow auto and a KSRTC bus">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 </head>
@@ -41,6 +55,13 @@
       <p id="shop-keys" data-t="tea.keys"></p>
     </div>
   </div>
+  <div id="onam" hidden>
+    <canvas id="o-goal" width="220" height="220" data-label="onam.design"></canvas>
+    <div id="o-top" class="panel"><b id="o-time"></b><span id="o-score"></span></div>
+    <button id="o-quit" data-t="tea.stop"></button>
+    <div id="o-wait"><ul id="o-teams"></ul><button id="o-go" data-t="onam.go"></button></div>
+    <div id="o-bar"><p><span id="o-name"></span></p><div><div id="o-flowers" role="group" data-label="onam.pick"></div><button id="o-place" data-t="onam.place"></button></div></div>
+  </div>
   <button id="say" class="panel" hidden data-t="friend.chat"></button>
   <div id="phrases" role="group" data-label="friend.chatLabel" hidden></div>
   <button id="act" hidden></button>
@@ -69,6 +90,14 @@
   <p id="sum-more"></p>
   <button id="again" data-t="tea.again"></button>
   <button id="done" data-t="tea.leave"></button>
+</section>
+
+<section id="o-result" class="sheet" hidden aria-labelledby="o-how">
+  <h2 id="o-how"></h2>
+  <p id="o-more"></p>
+  <p id="o-coins"></p>
+  <button id="o-again" data-t="onam.again"></button>
+  <button id="o-done" data-t="onam.leave"></button>
 </section>
 
 <main id="start" class="scroll">

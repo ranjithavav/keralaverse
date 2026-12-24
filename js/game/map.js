@@ -1,3 +1,4 @@
+import { ONAM } from '../world/onam-ground.js';
 import { LANES } from '../world/roads.js';
 import { HOUSES, PADDIES, POND, SHOPS, TEMPLES } from '../world/village.js';
 
@@ -23,6 +24,11 @@ export class MiniMap {
     for (const [stop, color] of [[main, '#c8402a'], [goal, '#2f6fe0']]) if (stop) { // Kept on the edge of the map when it is far away.
       const edge = size / 2 / SCALE - 7, k = Math.min(1, edge / Math.max(Math.abs(stop.x - x), Math.abs(stop.z - z), .01));
       q.beginPath(); q.arc(x + (stop.x - x) * k, z + (stop.z - z) * k, 5, 0, 7); q.fillStyle = color; q.fill(); q.strokeStyle = '#fff'; q.lineWidth = 2; q.stroke();
+    }
+    { // The Onam ground, always shown so it is easy to find.
+      const edge = size / 2 / SCALE - 6, k = Math.min(1, edge / Math.max(Math.abs(ONAM.x - x), Math.abs(ONAM.z - z), .01)), a = x + (ONAM.x - x) * k, b = z + (ONAM.z - z) * k;
+      for (let i = 0; i < 6; i++) { q.beginPath(); q.arc(a + Math.cos(i * 1.047) * 3, b + Math.sin(i * 1.047) * 3, 2.3, 0, 7); q.fillStyle = '#f08a1c'; q.fill(); }
+      q.beginPath(); q.arc(a, b, 2.2, 0, 7); q.fillStyle = '#c9203f'; q.fill();
     }
     for (const f of friends) { q.beginPath(); q.arc(f.x, f.z, 4, 0, 7); q.fillStyle = '#8a3fd1'; q.fill(); q.strokeStyle = '#fff'; q.lineWidth = 1.5; q.stroke(); }
     q.translate(x, z); q.rotate(Math.PI - heading);

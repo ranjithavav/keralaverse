@@ -4,7 +4,7 @@ A 3D game set in a Kerala village that runs in the browser. Players drive an aut
 
 This plan adapts the *KeralaVerse Game Development Blueprint*, which was written for the Roblox platform, to HTML and JavaScript.
 
-**Status:** phases 1 to 6 are built. You can play with friends in a private room, choose how your character looks, walk around the village, finish missions for its ten people, work as an auto driver and run the chaya kada, in English or Malayalam, on a phone or a computer.
+**Status:** phases 1 to 7 are built. You can play with friends in a private room, make an Onam pookalam against another team, choose how your character looks, walk around the village, finish missions for its ten people, work as an auto driver and run the chaya kada, in English or Malayalam, on a phone or a computer.
 
 > The screenshots below are concept images. They show where the game is heading, including parts that are not built yet.
 
@@ -145,8 +145,8 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 | 3. Chaya kada (built) | Orders, making tea, serving, customer patience | You can run a full shift |
 | 4. Living village (built) | Villagers, missions, levels, buses, weather, day and night, sound | All 10 missions can be finished |
 | 5. Home, avatar and language (built) | Home screen, avatar choices, Malayalam | The whole game can be played in either language |
-| 6. Friends | Room codes, other players, picked names, ready-made messages | Two people on different networks can play together (still to be tried on two real phones) |
-| 7. Onam | Pookalam contest | Two teams can finish a contest |
+| 6. Friends (built) | Room codes, other players, picked names, ready-made messages | Two people on different networks can play together (still to be tried on two real phones) |
+| 7. Onam (built) | Pookalam contest, open all year, against the computer or friends | Two teams can finish a contest |
 | 8. More to do | Farming, houses to buy and decorate, then a second region | Decided after people have played phases 1 to 7 |
 
 The first release is phases 1 to 5. Phases 1 and 2 matter most: if walking and driving feel good, the rest is worth building.

@@ -1,7 +1,7 @@
 const S = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export default {
   ui: {
-    intro: 'Meet the people of Payyur, help them with missions, drive the auto and serve tea.',
+    intro: 'Meet the people of Payyur, help them with missions, drive the auto, serve tea and make an Onam pookalam.',
     play: 'Play', character: 'Your character', language: 'Language', menu: 'Menu', map: 'Map', game: 'KeralaVerse game',
     progress: 'Level {level}, {coins} coins, {done} of {all} missions done',
     soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exitFull: 'Exit full screen',
@@ -37,6 +37,12 @@ export default {
     thanks: 'Thank you', slow: 'Too slow', serve: 'Serve {name}: {list}', bin: 'Throw away {item}', empty: 'Empty tray space',
     over_: 'Shift finished', earned: 'You earned {n} coins', best: 'You earned {n} coins, your best shift yet', again: 'Work again', leave: 'Leave the shop',
     sum: ({ served, lost, perfect }) => `${served} served, ${lost} left waiting, ${S(perfect, 'perfect glass', 'perfect glasses')}`
+  },
+  onam: {
+    join: 'Make a pookalam', design: 'The design to copy', pick: 'Flowers', place: 'Place', go: 'Start now', starts: 'Starts in {n} s', you: 'You', computer: 'the computer', again: 'Play again', leave: 'Leave',
+    teams: ['Payyur', 'Riverside'], score: '{team} {n}%', winner: '{team} wins!', draw: 'It is a draw!', prize: 'You get {n} coins. Happy Onam!', half: 'Finish half the design to get coins.',
+    busy: 'A contest is going on. Join the next one', stopped: 'The contest has stopped', first: 'Copy the picture. Pick a flower, then tap the pookalam',
+    flowers: { marigold: 'Marigold', mukkutti: 'Mukkutti (yellow)', chethi: 'Chethi (red)', thumba: 'Thumba (white)', kakka: 'Kakkapoovu (purple)', leaves: 'Green leaves' }
   },
   friend: {
     open: 'Friends', title: 'Play with friends', you: 'Your name', another: 'Another name', make: 'Make a room', or: 'Or join with a code', code: 'Room code', join: 'Join', close: 'Close', codeIs: 'Room code', share: 'Send invite', leave: 'Leave the room', remove: 'Remove', chat: 'Chat', chatLabel: 'Messages',

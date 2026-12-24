@@ -83,7 +83,7 @@ button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
   #job { width: 290px; }
 }
 @media (max-height: 420px) {
-  #start { padding: 16px 22px; width: min(440px, 62%); } #start h1 { font-size: 28px; } #start > [lang=ml] { margin-bottom: 12px; }
+  #start { padding: 16px 22px; width: min(560px, 72%); } #start h1 { font-size: 28px; } #start > [lang=ml] { margin-bottom: 12px; }
   #start:has(#options:not([hidden])) #message { display: none; }
   #progress { margin: 0 0 12px; font-size: 14px; }
 }
@@ -167,3 +167,21 @@ button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
 #friends #f-care { font-size: 13px; color: #59695f; }
 #f-list { list-style: none; padding: 0; margin: 0 0 12px; } #f-list li { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid #dde3d8; } #f-list button { margin: 0; min-height: 40px; }
 @media (max-height: 420px) { .touch #say { top: calc(134px + var(--t)); right: calc(92px + var(--r)); } #phrases { grid-template-columns: repeat(4, 1fr); width: min(520px, calc(100% - 28px)); } #phrases button { min-height: 44px; } }
+
+/* Onam pookalam */
+.festive #purse { display: none; }
+#o-goal { position: absolute; top: calc(14px + var(--t)); left: calc(14px + var(--l)); width: 112px; height: 112px; border-radius: 12px; background: var(--cream); padding: 6px; }
+#o-top { top: calc(14px + var(--t)); left: 50%; transform: translateX(-50%); display: grid; gap: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+#o-time { font-size: 20px; white-space: nowrap; } #o-score { white-space: pre-wrap; }
+#o-quit { position: absolute; top: calc(14px + var(--t)); right: calc(14px + var(--r)); min-height: 44px; padding: 0 16px; border-radius: 10px; background: #12352be8; color: #fff; pointer-events: auto; }
+#o-bar { position: absolute; left: 50%; bottom: calc(14px + var(--b)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); padding: 8px 10px 10px; border-radius: 14px; background: var(--cream); pointer-events: auto; text-align: center; }
+#o-bar p { font-size: 14px; margin-bottom: 6px; } #o-bar > div { display: flex; gap: 8px; align-items: center; justify-content: center; } #o-flowers { display: flex; gap: 6px; }
+#o-flowers button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #b9b3a2; } #o-flowers [aria-pressed=true] { border: 4px solid var(--green); box-shadow: 0 0 0 2px #ffd15c; }
+#o-place { min-height: 48px; padding: 0 16px; border-radius: 10px; background: var(--red); color: #fff; }
+#o-wait { position: absolute; left: 50%; bottom: calc(24px + var(--b)); transform: translateX(-50%); width: min(400px, calc(100% - 28px)); padding: 14px 18px; border-radius: 14px; background: var(--cream); pointer-events: auto; }
+#o-teams { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; } #o-teams b { color: var(--red); }
+#o-go { min-height: 48px; padding: 0 20px; border-radius: 10px; background: var(--red); color: #fff; }
+.sheet #o-again { background: var(--red); color: #fff; } #o-result #o-more { margin-bottom: 4px; }
+@media (max-width: 700px) and (orientation: portrait) { #o-top { left: calc(138px + var(--l)); transform: none; text-align: left; padding: 8px 10px; } #o-time { font-size: 17px; white-space: normal; } #o-quit { top: calc(134px + var(--t)); } #o-bar > div { flex-wrap: wrap; } }
+@media (max-width: 400px) { #o-flowers { gap: 4px; } }
+@media (max-height: 420px) { #o-top { left: auto; right: calc(14px + var(--r)); top: calc(66px + var(--t)); transform: none; padding: 8px 12px; } #o-score { max-width: 110px; } #o-bar { bottom: calc(6px + var(--b)); padding: 4px 10px 6px; } #o-bar p { margin-bottom: 2px; font-size: 13px; } }
