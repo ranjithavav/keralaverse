@@ -34,11 +34,11 @@ export function colliders(root) {
   return out;
 }
 
-export function bake(root, cell = 0) {
+export function bake(root, cell = 0, pick = () => true, material = paint) {
   root.updateMatrixWorld(true);
   const toRoot = root.matrixWorld.clone().invert(), cells = new Map(), out = new T.Group();
   root.traverse(m => {
-    if (!m.isMesh || m.userData.color === undefined) return;
+    if (!m.isMesh || m.userData.color === undefined || !pick(m)) return;
     const e = new T.Matrix4().multiplyMatrices(toRoot, m.matrixWorld);
     const key = cell ? `${Math.floor(e.elements[12] / cell)},${Math.floor(e.elements[14] / cell)}` : '';
     if (!cells.has(key)) cells.set(key, []);
@@ -63,7 +63,7 @@ export function bake(root, cell = 0) {
     g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
-    const mesh = new T.Mesh(g, paint);
+    const mesh = new T.Mesh(g, material);
     mesh.castShadow = mesh.receiveShadow = true;
     out.add(mesh);
   }

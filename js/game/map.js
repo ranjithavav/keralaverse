@@ -5,7 +5,7 @@ const SCALE = 1.15; // Screen pixels per metre.
 
 export class MiniMap {
   constructor(canvas) { this.canvas = canvas; this.q = canvas.getContext('2d'); }
-  draw(x, z, heading, path, stop) {
+  draw(x, z, heading, path, main, goal) {
     const { canvas, q } = this, size = canvas.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
     if (!size) return;
     if (canvas.width !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
@@ -19,9 +19,9 @@ export class MiniMap {
       q.strokeStyle = '#ffd15c'; q.lineWidth = 3; q.lineJoin = 'round'; q.beginPath();
       path.points.forEach(([a, b], i) => i ? q.lineTo(a, b) : q.moveTo(a, b)); q.stroke();
     }
-    if (stop) { // Kept on the edge of the map when it is far away.
+    for (const [stop, color] of [[main, '#c8402a'], [goal, '#2f6fe0']]) if (stop) { // Kept on the edge of the map when it is far away.
       const edge = size / 2 / SCALE - 7, k = Math.min(1, edge / Math.max(Math.abs(stop.x - x), Math.abs(stop.z - z), .01));
-      q.beginPath(); q.arc(x + (stop.x - x) * k, z + (stop.z - z) * k, 5, 0, 7); q.fillStyle = '#c8402a'; q.fill(); q.strokeStyle = '#fff'; q.lineWidth = 2; q.stroke();
+      q.beginPath(); q.arc(x + (stop.x - x) * k, z + (stop.z - z) * k, 5, 0, 7); q.fillStyle = color; q.fill(); q.strokeStyle = '#fff'; q.lineWidth = 2; q.stroke();
     }
     q.translate(x, z); q.rotate(Math.PI - heading);
     q.beginPath(); q.moveTo(0, -8); q.lineTo(6, 7); q.lineTo(0, 3.5); q.lineTo(-6, 7); q.closePath();

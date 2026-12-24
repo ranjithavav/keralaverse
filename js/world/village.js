@@ -1,9 +1,8 @@
 import * as T from 'three';
 import { add, bake, box, colliders, cyl, group, solid } from '../engine/shapes.js';
-import { Character } from '../player/character.js';
 import { LANES } from './roads.js';
 
-const PI = Math.PI, C = { tile: 0xb5482e, cream: 0xf6ecd2, wood: 0x6b3f25, gold: 0xe0a526, laterite: 0xb0603f };
+const PI = Math.PI, GLASS = 0x274a54, LAMP = 0x274a55, C = { tile: 0xb5482e, cream: 0xf6ecd2, wood: 0x6b3f25, gold: 0xe0a526, laterite: 0xb0603f };
 export const BOUNDS = { x0: -31, x1: 78, z0: -110, z1: 58 };
 export const PLACES = [
   { name: 'Chaya kada', x: -6, z: -4, r: 6 }, { name: 'Bus stop', x: 7, z: -14, r: 5 }, { name: 'Paddy fields', x: 24, z: 4, r: 13 },
@@ -44,6 +43,12 @@ function sign(scene, parent, lines, x, y, z, w, h, bg, fg) {
   scene.attach(m);
 }
 
+function softDisc() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const q = c.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, '#fff'); g.addColorStop(1, '#000'); q.fillStyle = g; q.fillRect(0, 0, 64, 64);
+  return new T.CanvasTexture(c);
+}
 function palm(p, x, z, h) {
   const g = group(p, x, 0, z, R() * 6), n = 7, bend = .12 + R() * .16;
   let px = 0;
@@ -93,7 +98,7 @@ function house(p, x, z, rot, wall = C.cream, two = false) {
   for (const k of [-3, 3]) solid(box(g, k, 1.3, 4.2, 2.6, .14, .14, C.wood), 'post');
   box(g, 0, 2, 2.45, 1.5, 2.9, .14, C.wood); box(g, 0, 2, 2.53, .06, 2.7, .04, 0xb98348);
   for (const k of [-2.7, 2.7]) {
-    box(g, k, 2.6, 2.45, 1.5, 1.5, .12, C.wood); box(g, k, 2.6, 2.52, 1.2, 1.2, .05, 0x274a54); box(g, k, 2.6, 2.56, .08, 1.2, .05, C.wood);
+    box(g, k, 2.6, 2.45, 1.5, 1.5, .12, C.wood); box(g, k, 2.6, 2.52, 1.2, 1.2, .05, GLASS); box(g, k, 2.6, 2.56, .08, 1.2, .05, C.wood);
   }
   solid(box(g, 0, .15, 5.7, 2.6, .3, .9, 0xb35a42), 'post');
 }
@@ -140,8 +145,8 @@ export function wheel(p, x, y, z, r, w = .35) {
   cyl(p, x, y, z, r, w, 0x1d1d1f, r, 14).rotation.z = PI / 2;
   cyl(p, x, y, z, r * .5, w + .04, 0xc9ccd0, r * .5, 10).rotation.z = PI / 2;
 }
-function bus(scene, p, x, z, rot) {
-  const g = group(p, x, 0, z, rot);
+export function bus(scene, p) {
+  const g = group(p);
   solid(box(g, 0, 2, 0, 4.3, 2.2, 13, 0xc8402a)); solid(box(g, 0, 3.9, 0, 4.24, 1.7, 12.9, 0x23404a)); solid(box(g, 0, 5, 0, 4.4, .7, 13.1, C.cream)); box(g, 0, 2.65, 0, 4.36, .3, 13.06, 0xf5bd1f);
   for (const k of [-1, 1]) for (let i = 0; i < 8; i++) box(g, k * 2.1, 3.9, -5.9 + i * 1.68, .12, 1.75, .24, C.cream);
   for (const k of [-2.02, 0, 2.02]) box(g, k, 3.9, 6.44, .18, 1.7, .1, C.cream);
@@ -157,7 +162,7 @@ function school(scene, p, x, z, rot) {
   box(g, 0, 1.1, 2.42, 20, 1.2, .08, 0x3a6ea5);
   solid(hip(g, 0, 4.4, 0, 24, 3.2, 10.4));
   for (let i = 0; i < 6; i++) solid(box(g, -10 + i * 4, 2.5, 4.2, .34, 3.9, .34, 0xfafafa), 'post');
-  for (const k of [-7.5, -2.5, 2.5, 7.5]) { box(g, k - 1, 2, 2.47, 1.3, 2.9, .14, C.wood); box(g, k + 1, 2.8, 2.47, 1.5, 1.4, .12, C.wood); box(g, k + 1, 2.8, 2.54, 1.2, 1.1, .05, 0x274a54); }
+  for (const k of [-7.5, -2.5, 2.5, 7.5]) { box(g, k - 1, 2, 2.47, 1.3, 2.9, .14, C.wood); box(g, k + 1, 2.8, 2.47, 1.5, 1.4, .12, C.wood); box(g, k + 1, 2.8, 2.54, 1.2, 1.1, .05, GLASS); }
   sign(scene, g, ['സ്കൂൾ  School'], 0, 4.5, 5.3, 7, 1.1, '#24507d', '#fffdf6');
   box(g, 0, 4.5, 5.22, 7.2, 1.25, .1, C.wood);
   solid(box(g, 0, .15, 5.7, 5, .3, .9, 0xa9a59c), 'post');
@@ -209,7 +214,7 @@ export function buildVillage(scene, phone) {
   shop(scene, p, -10.5, -4, L, 0x2f9a92, ['ചായക്കട', 'Chaya Kada'], '#f4c430', teaStock);
   shop(scene, p, -10.5, -52, L, 0x86b35a, ['പച്ചക്കറി', 'Vegetables'], '#24633a', vegStock);
   shop(scene, p, 10.5, -51, -L, 0xd98fa6, ['തുണിക്കട', 'Textiles'], '#7d2550', clothStock);
-  busStop(scene, p, 8, -14, -L); bus(scene, p, 4.7, -27.2, 0);
+  busStop(scene, p, 8, -14, -L);
   const n = phone ? 750 : 1700;
   for (const [x, z, w, d] of PADDIES) paddy(scene, p, x, z, w, d, n);
 
@@ -229,20 +234,24 @@ export function buildVillage(scene, phone) {
     for (let i = 0; i < 8; i++) box(p, -4.9 + i * 1.4, 1.2, z, 1.4, .3, .25, i % 2 ? 0xc8402a : 0xfafafa);
   }
 
-  const people = [
-    [{ shirt: 0xe8e2cf, mundu: true, skin: 0x8f5a38 }, -7.4, 0, -10, 1.2], [{ shirt: 0x9b2f5c, sari: 0x2c8c74 }, 6.9, .3, -12.6, -1.3],
-    [{ shirt: 0x2d8a74, sari: 0xf8efd8, skin: 0xd19a6b }, 7.4, .3, -54, 1.2], [{ shirt: 0x3a8f5a, mundu: true, skin: 0x8f5a38 }, -11.6, .3, -50.6, PI / 2]
-  ];
-  for (const [look, x, y, z, rot] of people) {
-    const c = new Character(look);
-    c.root.position.set(x, y, z); c.root.rotation.y = rot;
-    scene.add(c.root);
-    solid(box(p, x, y + 1.5, z, .8, 3, .8, 0), 'post').userData.hidden = true;
+  // Street lamps: a post, a glass that glows at night, and a pool of light on the ground.
+  const spots = [];
+  for (const [x, z, dx, dz] of [[-6, 22, 1, 0], [6, 4, -1, 0], [-6, -27, 1, 0], [6, -45.5, -1, 0], [-6, -62, 1, 0], [6, -76, -1, 0], [-6, -92, 1, 0], [18, 41.6, 0, 1], [38, 50.4, 0, -1], [30, -37.4, 0, -1], [59, 20, -1, 0], [59, -28, -1, 0], [59, -56, -1, 0], [59, -84, -1, 0]]) {
+    solid(cyl(p, x, 2.8, z, .12, 5.6, 0x3a4a44, .09, 7), 'post');
+    box(p, x + dx * .7, 5.5, z + dz * .7, Math.abs(dx) * 1.5 + .1, .1, Math.abs(dz) * 1.5 + .1, 0x3a4a44);
+    box(p, x + dx * 1.35, 5.32, z + dz * 1.35, .5, .26, .5, LAMP);
+    spots.push([x + dx * 1.6, z + dz * 1.6]);
   }
+  const pools = new T.MeshBasicMaterial({ color: 0xffb95e, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, map: softDisc() });
+  const disc = new T.InstancedMesh(new T.PlaneGeometry(13, 13).rotateX(-PI / 2), pools, spots.length);
+  spots.forEach(([x, z], i) => disc.setMatrixAt(i, new T.Matrix4().makeTranslation(x, .09, z)));
+  scene.add(disc);
 
   const solids = colliders(p), wall = (ax, az, bx, bz) => solids.push({ min: new T.Vector3(ax, -1, az), max: new T.Vector3(bx, 60, bz), camera: false });
   wall(x0 - 3, z0, x0 + .4, z1); wall(x1 - .4, z0, x1 + 3, z1); wall(x0, z0 - 3, x1, z0 + .4); wall(x0, z1 - .4, x1, z1 + 3);
-  p.traverse(m => { if (m.userData.hidden) delete m.userData.color; });
-  scene.add(bake(p, 32));
-  return solids;
+  const glow = new T.MeshBasicMaterial(), glass = m => m.userData.color === GLASS || m.userData.color === LAMP;
+  const lit = bake(p, 0, glass, glow);
+  lit.children[0].castShadow = lit.children[0].receiveShadow = false;
+  scene.add(lit, bake(p, 32, m => !glass(m)));
+  return { solids, glow, pools };
 }

@@ -4,12 +4,16 @@ import { Walker, clearPath } from './engine/physics.js';
 import * as sound from './engine/sound.js';
 import { AutoJob, PEOPLE } from './game/autojob.js';
 import { MiniMap } from './game/map.js';
+import { MISSIONS, Missions, VILLAGERS, levelOf, xpFor } from './game/missions.js';
 import { TeaShop } from './game/teashop.js';
 import { TeaShopView } from './game/teashop-view.js';
+import { Villagers } from './game/villagers.js';
 import { Auto } from './player/auto.js';
 import { Character } from './player/character.js';
 import { load, save } from './storage.js';
-import { PLACES, SPAWN, buildVillage, isWet } from './world/village.js';
+import { Sky } from './world/sky.js';
+import { Buses } from './world/traffic.js';
+import { PLACES, SPAWN, buildVillage, bus, isWet } from './world/village.js';
 
 const $ = id => document.getElementById(id), play = $('play'), canvas = $('game');
 const phone = matchMedia('(pointer: coarse)').matches;
@@ -25,22 +29,14 @@ function start() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = phone ? T.PCFShadowMap : T.PCFSoftShadowMap;
 
-  const sky = 0x9bd8ee, scene = new T.Scene(), camera = new T.PerspectiveCamera(55, 1, .2, 260);
-  scene.background = new T.Color(sky);
-  scene.fog = new T.Fog(sky, 55, 175);
-  scene.add(new T.HemisphereLight(0xffffff, 0x7d8f6a, 2.4));
-  const sun = new T.DirectionalLight(0xffedc9, 2.5);
-  sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(phone ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 110 });
-  sun.shadow.normalBias = .08;
-  scene.add(sun, sun.target);
-
-  const solids = buildVillage(scene, phone), body = new Walker(solids, SPAWN.x, SPAWN.z), hero = new Character();
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, 1, .2, 260), data = load();
+  const { solids, glow, pools } = buildVillage(scene, phone), sky = new Sky(scene, glow, pools, phone, data.hour);
+  const missions = new Missions(data, missionEvent), people = new Villagers(scene, solids, missions), buses = new Buses(scene, solids, bus);
+  const body = new Walker(solids, SPAWN.x, SPAWN.z), hero = new Character();
   scene.add(hero.root);
   const auto = new Auto(solids, -2.6, -10, Math.PI);
   scene.add(auto.root);
-  const input = new Input(canvas, $('stick'), $('jump')), map = new MiniMap($('map')), data = load();
+  const input = new Input(canvas, $('stick'), $('jump')), map = new MiniMap($('map'));
 
   let yaw = 0, pitch = .28, distance = 9, shown = 9, heading = Math.PI, speed = 0, viewY = 0, playing = false, lookedAt = -9, driving = false, hudAt = 0, saveWarned = false;
   const from = new T.Vector3(), to = new T.Vector3(), found = new Set(PLACES.filter(p => data.places.includes(p.name)));
@@ -48,19 +44,42 @@ function start() {
   function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 3200); }
 
   function keep() {
-    data.places = [...found].map(p => p.name);
+    data.places = [...found].map(p => p.name); data.hour = sky.hour;
     if (!save(data) && !saveWarned) { saveWarned = true; toast('This browser is blocking saves, so progress will be lost'); }
   }
-  const showCoins = () => { $('coins').textContent = data.coins.toLocaleString('en-IN'); $('count').textContent = `${found.size}/${PLACES.length}`; };
+  const showCoins = () => { $('coins').textContent = data.coins.toLocaleString('en-IN');
+    const level = levelOf(data.xp), low = xpFor(level);
+    $('lv').textContent = level; $('count').textContent = `${data.done.length}/${MISSIONS.length}`;
+    $('xp').firstElementChild.style.width = `${(data.xp - low) / (xpFor(level + 1) - low) * 100}%`;
+  };
   showCoins();
+  // Every coin earned also counts towards the next level. A new level brings a bonus.
+  function earn(coins) {
+    const before = levelOf(data.xp);
+    data.coins += coins; data.xp += coins;
+    const level = levelOf(data.xp);
+    if (level > before) {
+      const bonus = 25 * level;
+      data.coins += bonus;
+      setTimeout(() => { sound.cheer(); toast(`Level ${level}. You get a bonus of ${bonus} coins`); }, 1500);
+    }
+    showCoins(); keep();
+  }
+  function missionEvent(type, m) {
+    if (type === 'finished') { sound.cheer(); earn(m.coins); return; }
+    if (type === 'picked') sound.pick();
+    if (type === 'progress' && m.kind !== 'meet') toast(`${m.title}: ${missions.have()} of ${missions.need()}`);
+    if (type === 'ready' && m.kind !== 'meet') toast(`Done. Go back to ${VILLAGERS[m.from].name}`);
+    if (type === 'failed') { sound.sad(); toast(`Too slow. Ask ${VILLAGERS[m.from].name} to try again`); }
+    keep();
+  }
 
   const job = new AutoJob(scene, auto, {
     board: (name, stop) => { sound.board(); toast(`${name} is going to ${stop}`); },
     paid: ({ name, total, tip, late }) => {
-      data.coins += total; data.trips++;
-      showCoins(); sound.coins();
+      data.trips++; sound.coins();
       toast(late ? `Late, so ${name} paid half: ${total} coins` : `${name} paid ${total} coins${tip ? `, with a ${tip} coin tip` : ''}`);
-      keep();
+      earn(total); missions.count('trip');
     }
   });
 
@@ -72,7 +91,7 @@ function start() {
     else if (type === 'given') sound.tap();
     else if (type === 'left') { sound.sad(); kada.hint(`${e.name} got tired of waiting`); }
     else if (type === 'served') {
-      data.coins += e.total; showCoins(); sound.coins(); keep();
+      sound.coins(); earn(e.total); missions.count('served');
       kada.hint(`${e.name} paid ${e.total} coins${e.tip ? `, ${e.tip} of it a tip` : ''}`);
     } else if (type === 'closed') endShift(e);
   });
@@ -91,7 +110,7 @@ function start() {
     $('summary').hidden = false;
   }
   function leaveShop() {
-    working = false; document.body.classList.remove('working'); input.enabled = true; input.actions.clear(); $('summary').hidden = true;
+    working = false; keep(); document.body.classList.remove('working'); input.enabled = true; input.actions.clear(); $('summary').hidden = true;
     camera.near = .2; camera.updateProjectionMatrix(); shown = 3;
   }
   $('quit').addEventListener('click', () => shop.close());
@@ -99,8 +118,58 @@ function start() {
   $('done').addEventListener('click', leaveShop);
 
   const shopGap = () => Math.hypot(body.x + 6.4, body.z + 4);
-  // A waiting passenger comes first, so the shop is closed to you during a trip.
-  const nearShop = () => !driving && body.grounded && job.state !== 'ride' && shopGap() < 4.2 && !(nearAuto() && Math.hypot(body.x - auto.x, body.z - auto.z) < shopGap());
+  // The closest thing the player can use. A waiting passenger comes before making tea.
+  function near() {
+    if (driving || !body.grounded) return null;
+    const p = people.nearest(body.x, body.z), list = [];
+    if (p) list.push({ id: 'person', d: p.d, v: p.v, label: 'Talk' });
+    if (nearAuto()) list.push({ id: 'auto', d: Math.hypot(body.x - auto.x, body.z - auto.z) - .8, label: 'Drive' });
+    if (job.state !== 'ride' && shopGap() < 4.2) list.push({ id: 'shop', d: shopGap(), label: 'Make tea' });
+    return list.sort((a, b) => a.d - b.d)[0] ?? null;
+  }
+
+  let talking = null, offer = null;
+  const pause = on => { input.enabled = !on; if (on) { input.reset(); input.usedJump(); speed = 0; } };
+  function talk(v) {
+    const said = missions.talk(v.id);
+    talking = v.id; offer = said.offer; pause(true); sound.tap();
+    $('who').textContent = v.name; $('words').textContent = said.text;
+    $('yes').textContent = offer ? `Help (${offer.coins} coins)` : 'Goodbye'; $('no').hidden = !offer;
+    $('talk').hidden = false; $('yes').focus({ preventScroll: true });
+  }
+  function endTalk(help) {
+    if (!talking) return;
+    talking = null; $('talk').hidden = true; pause(false); input.actions.clear();
+    if (help && offer) { missions.accept(offer.id, found.size); toast(offer.goal); if (missions.ready) toast(`Done already. Talk to ${VILLAGERS[offer.from].name} again`); }
+    offer = null;
+  }
+  $('yes').addEventListener('click', () => endTalk(true));
+  $('no').addEventListener('click', () => endTalk(false));
+
+  function showMissions() {
+    if (driving && Math.abs(auto.speed) > 2) return toast('Stop before you open the missions');
+    pause(true);
+    const level = levelOf(data.xp);
+    $('m-level').textContent = `Level ${level}. ${xpFor(level + 1) - data.xp} more coins earned for level ${level + 1}.`;
+    $('m-list').replaceChildren(...MISSIONS.map(m => {
+      const li = document.createElement('li'), left = document.createElement('div'), note = document.createElement('small'), state = document.createElement('em');
+      const done = data.done.includes(m.id), now = missions.mission === m;
+      left.textContent = m.title; note.textContent = done || now ? m.goal : `Ask ${VILLAGERS[m.from].name}`; left.append(note);
+      state.textContent = done ? 'Done' : now ? `${missions.have()} of ${missions.need()}` : level < (m.level ?? 1) ? `Level ${m.level}` : `${m.coins} coins`;
+      li.className = done ? 'done' : now ? 'now' : ''; li.append(left, state);
+      return li;
+    }));
+    $('m-drop').hidden = !missions.active; $('missions').hidden = false; $('m-close').focus({ preventScroll: true });
+  }
+  function hideMissions() { $('missions').hidden = true; pause(false); input.actions.clear(); }
+  $('level').addEventListener('click', () => { $('level').blur(); if (playing && !working && !talking) showMissions(); });
+  $('m-close').addEventListener('click', hideMissions);
+  $('m-drop').addEventListener('click', () => { missions.drop(); hideMissions(); });
+  addEventListener('keydown', e => { if (e.code !== 'Escape') return; if (talking) endTalk(false); else if (!$('missions').hidden) hideMissions(); });
+  const showSound = () => { $('mute').textContent = data.sound ? 'Sound on' : 'Sound off'; sound.mute(!data.sound); };
+  $('mute').addEventListener('click', () => { data.sound = !data.sound; showSound(); keep(); $('mute').blur(); });
+  showSound();
+
   const nearAuto = () => !driving && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
   function use() {
     if (driving) {
@@ -112,8 +181,9 @@ function start() {
       Object.assign(body, spot, { vy: 0, grounded: true });
       viewY = body.y; heading = auto.heading; speed = 0;
       scene.add(hero.root); hero.root.scale.setScalar(1);
-    } else if (nearShop()) return startShift();
-    else if (nearAuto()) {
+    } else if (near()?.id === 'person') return talk(near().v);
+    else if (near()?.id === 'shop') return startShift();
+    else if (near()?.id === 'auto') {
       driving = true; auto.unpark(); job.start();
       auto.shell.add(hero.root);
       hero.root.scale.setScalar(.8); hero.root.position.set(0, .72, .5); hero.root.rotation.y = 0;
@@ -126,12 +196,26 @@ function start() {
 
   function hud() {
     const at = driving ? auto : { x: body.x, z: body.z, heading }, on = job.state !== 'off';
-    map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop);
-    $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : nearShop() || nearAuto());
-    $('act').textContent = driving ? 'Get out' : nearShop() ? 'Make tea' : 'Drive';
-    $('job').hidden = !on;
+    const goal = missions.target(at.x, at.z, people.where);
+    map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop, goal);
+    $('sky').textContent = sky.label;
+    $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : near());
+    $('act').textContent = driving ? 'Get out' : near()?.label ?? '';
+    const m = missions.mission, mine = m && !(driving && on) && job.state !== 'ride';
+    $('job').hidden = !on && !mine;
     if (driving) $('speed').firstElementChild.textContent = Math.round(Math.abs(auto.speed) * 2.5);
+    if (mine) {
+      $('job').classList.toggle('late', !!m.seconds && !missions.ready && missions.active.time < 10);
+      $('task').textContent = missions.ready ? `Go back to ${VILLAGERS[m.from].name}` : m.goal;
+      $('far').textContent = goal ? `${Math.round(Math.hypot(goal.x - at.x, goal.z - at.z))} m` : '';
+      $('time').hidden = $('fare').hidden = $('bar').hidden = false;
+      $('time').textContent = m.seconds && !missions.ready ? `${Math.ceil(missions.active.time)} s` : `${missions.have()} of ${missions.need()}`;
+      $('fare').textContent = `${m.coins} coins`;
+      $('bar').firstElementChild.style.width = `${missions.have() / missions.need() * 100}%`;
+      return;
+    }
     if (!on) return;
+    $('job').classList.remove('late');
     const ride = job.state === 'ride', left = Math.max(0, Math.ceil(job.time));
     $('task').textContent = !driving ? 'Get back in the auto' : ride ? `Take ${job.name} to ${job.stop.name}` : `Pick up ${job.name} at ${job.stop.name}`;
     $('far').textContent = `${Math.round(job.path?.length ?? 0)} m`;
@@ -171,13 +255,23 @@ function start() {
     hero.animate(speed, body.grounded, dt);
   }
 
+  function world(dt) {
+    sky.update(dt, working ? -4 : body.x, working ? -4 : body.z);
+    const others = working ? [] : [{ x: body.x, z: body.z, walking: !driving }];
+    if (!driving) others.push({ x: auto.x, z: auto.z, parked: true });
+    buses.update(playing ? dt : 0, others, (x, z) => sound.farHorn(1 - Math.hypot(x - body.x, z - body.z) / 60));
+    if (!driving) buses.nudge(body);
+    people.update(dt, body.x, body.z, talking);
+    sound.ambience({ wet: sky.wet, night: sky.night, speed: auto.speed, driving });
+  }
+
   function update(dt, time) {
+    world(dt);
     if (working) {
       shop.update(dt);
       kada.aim(camera);
       if (shop.open) kada.draw(dt, camera);
       hero.root.visible = false;
-      sun.target.position.set(-8, 0, -4); sun.position.set(16, 38, 16);
       return;
     }
     const look = input.look(), d = input.direction(), amount = playing ? Math.min(1, Math.hypot(d.x, d.y)) : 0;
@@ -197,7 +291,7 @@ function start() {
       const behind = auto.heading - Math.PI - yaw;
       if (time - lookedAt > 1 && Math.abs(auto.speed) > 1) yaw += Math.atan2(Math.sin(behind), Math.cos(behind)) * Math.min(1, dt * 2.6);
     } else walk(d, amount, dt);
-    if (playing) job.update(dt, driving);
+    if (playing) { job.update(dt, driving); if (!talking) missions.update(dt, body.x, body.z); }
 
     const reach = distance + (driving ? 5.5 : 0);
     from.set(body.x, viewY + (driving ? 4.2 : 2.9), body.z);
@@ -208,13 +302,10 @@ function start() {
     camera.lookAt(from);
     hero.root.visible = driving || shown > 1.6;
 
-    sun.target.position.set(body.x, 0, body.z);
-    sun.position.set(body.x + 24, 38, body.z + 20);
-
     if (playing) for (const p of PLACES) if (!found.has(p) && Math.hypot(body.x - p.x, body.z - p.z) < p.r) {
       found.add(p);
-      showCoins(); keep();
-      toast(found.size === PLACES.length ? 'You found every place in Payyur' : `Found: ${p.name}`);
+      keep(); missions.count('places');
+      toast(found.size === PLACES.length ? 'You found every place in Payyur' : `Found: ${p.name} (${found.size} of ${PLACES.length} places)`);
     }
     if (playing && time - hudAt > .1) { hudAt = time; hud(); }
   }
@@ -229,7 +320,7 @@ function start() {
     frames = since = 0;
     if (fps >= 38) return;
     if (scale > .8) { scale = Math.max(.75, scale * .8); resize(); }
-    else if (sun.castShadow) sun.castShadow = false;
+    else if (sky.sun.castShadow) sky.sun.castShadow = false;
   }
 
   let last = 0;
@@ -254,7 +345,7 @@ function start() {
     document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
 try { start(); } catch (e) { console.error(e); fail('The game could not start. Reload the page to try again.'); }

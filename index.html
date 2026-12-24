@@ -16,7 +16,9 @@
 
 <div id="hud" hidden>
   <div id="purse" class="panel"><b id="coins">200</b> coins</div>
-  <div id="places" class="panel">Places <b id="count">0/6</b></div>
+  <button id="level" class="panel" aria-label="Level and missions"><span>Level <b id="lv">1</b></span><span id="xp"><i></i></span><span>Missions <b id="count">0/10</b></span></button>
+  <div id="sky" class="panel"></div>
+  <button id="mute" class="panel">Sound on</button>
   <canvas id="map" aria-label="Map"></canvas>
   <div id="job" class="panel" hidden><div id="task"></div><div id="facts"><span id="far"></span><span id="time"></span><b id="fare"></b></div><div id="bar"><i></i></div></div>
   <button id="full" class="panel" hidden>Full screen</button>
@@ -45,6 +47,21 @@
   <button id="jump">Jump</button>
 </div>
 
+<section id="talk" class="sheet" hidden aria-labelledby="who">
+  <h2 id="who"></h2>
+  <p id="words"></p>
+  <button id="yes"></button>
+  <button id="no">Not now</button>
+</section>
+
+<section id="missions" class="sheet" hidden aria-labelledby="m-title">
+  <h2 id="m-title">Missions</h2>
+  <p id="m-level"></p>
+  <ol id="m-list" class="scroll"></ol>
+  <button id="m-close">Close</button>
+  <button id="m-drop">Give up this mission</button>
+</section>
+
 <section id="summary" hidden aria-labelledby="sum-title">
   <h2 id="sum-title">Shift finished</h2>
   <p id="sum-coins"></p>
@@ -56,7 +73,7 @@
 <main id="start">
   <h1>KeralaVerse</h1>
   <p lang="ml">കേരളവേഴ്സ്</p>
-  <p id="message">Walk around Payyur, or drive the yellow auto, or serve tea at the chaya kada.</p>
+  <p id="message">Meet the people of Payyur, help them with missions, drive the auto and serve tea.</p>
   <button id="play" disabled>Loading</button>
 </main>
 <script type="module" src="js/main.js"></script>

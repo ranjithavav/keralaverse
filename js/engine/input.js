@@ -17,7 +17,7 @@ export class Input {
     jumpButton.addEventListener('pointerdown', e => { e.preventDefault(); this.pressJump(); jumpButton.classList.add('down'); });
     for (const t of ['pointerup', 'pointercancel', 'pointerleave']) jumpButton.addEventListener(t, () => jumpButton.classList.remove('down'));
     for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
-    document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+    document.addEventListener('touchmove', e => { if (!e.target.closest?.('.scroll')) e.preventDefault(); }, { passive: false });
 
     addEventListener('keydown', e => {
       if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;

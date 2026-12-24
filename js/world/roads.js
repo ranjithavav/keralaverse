@@ -7,10 +7,10 @@ export const LANES = [ // x, z, width, depth of every road drawn on the ground
 // x, z is where the auto stops. px, pz is where the passenger waits.
 export const STOPS = [
   { name: 'the chaya kada', x: 0, z: -1, px: -5.2, pz: -1 }, { name: 'the bus stop', x: 0, z: -14, px: 5.4, pz: -14 },
-  { name: 'the vegetable shop', x: 0, z: -51, px: -5.2, pz: -50.5 }, { name: 'the textile shop', x: 0, z: -53, px: 5.2, pz: -53 },
+  { name: 'the vegetable shop', x: 0, z: -51, px: -5.2, pz: -50.5 }, { name: 'the textile shop', x: 0, z: -53, px: 5.7, pz: -53 },
   { name: 'the north houses', x: 0, z: -86, px: -5.4, pz: -86 }, { name: 'the pond', x: 32, z: -42, px: 32, pz: -46.8 },
-  { name: 'the school', x: 54, z: -14, px: 59, pz: -14 }, { name: 'the paddy fields', x: 54, z: 6, px: 49, pz: 6 },
-  { name: 'the south lane', x: 27, z: 46, px: 27, pz: 41.2 }, { name: 'the east houses', x: 54, z: -72, px: 59, pz: -72 }
+  { name: 'the school', x: 54, z: -14, px: 59, pz: -14 }, { name: 'the paddy fields', x: 54, z: 6, px: 48.2, pz: 6 },
+  { name: 'the south lane', x: 27, z: 46, px: 27, pz: 40.4 }, { name: 'the east houses', x: 54, z: -72, px: 59, pz: -72 }
 ];
 
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
