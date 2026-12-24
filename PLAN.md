@@ -4,7 +4,7 @@ A 3D game set in a Kerala village that runs in the browser. Players drive an aut
 
 This plan adapts the *KeralaVerse Game Development Blueprint*, which was written for the Roblox platform, to HTML and JavaScript.
 
-**Status:** phase 1 is built. You can walk around the village on a phone or a computer.
+**Status:** phases 1 and 2 are built. You can walk around the village and work as an auto driver, on a phone or a computer.
 
 > The screenshots below are concept images. They show where the game is heading, including parts that are not built yet.
 
@@ -55,8 +55,8 @@ One small, polished village, and nothing outside it.
 
 | Part | What is included |
 |---|---|
-| Map | One village road with houses, a chaya kada, a bus stop, paddy fields and coconut palms |
-| Buildings | 10 houses and 3 shops; only the chaya kada can be used at first |
+| Map | A loop of village roads with houses, a chaya kada, a school, a bus stop, paddy fields and coconut palms |
+| Buildings | 14 houses, a school and 3 shops; only the chaya kada can be used at first |
 | Jobs | Auto driver and chaya kada |
 | Vehicles | Auto and bicycle; buses drive by themselves |
 | People | About 10 villagers |
@@ -71,11 +71,11 @@ One small, polished village, and nothing outside it.
 
 The blueprint lists job rewards but no job lengths or prices, and it locks basic jobs until level 5. These starting values fix both. They are guesses to adjust after playtesting.
 
-Every job pays about 50 coins a minute, so players choose the one they enjoy.
+Every job pays about 50 coins a minute, so players choose the one they enjoy. The auto job measured 47 coins a minute in an automated test.
 
 | Job | Time | Pays | Opens at |
 |---|---|---|---|
-| Auto driver | 2 min | 100 | Level 1 |
+| Auto driver | About 30 seconds a trip | 13 to 27 by distance, half if late | Level 1 |
 | Chaya kada | 3 min | 150 | Level 1 |
 | Farming (later) | 3 min | 150 | Level 3 |
 | Bus driver (later) | 5 min | 250 | Level 8 |
@@ -107,7 +107,7 @@ An outside service such as Firebase or Supabase could add accounts and shared sa
 ## Technology
 
 - **Three.js** for 3D graphics.
-- **Our own simple physics** for walking, already built. Rapier can be added if the auto needs more.
+- **Our own simple physics** for walking and driving, already built.
 - **PeerJS** for multiplayer. It uses a free public service to introduce players to each other, then the game data goes between browsers.
 - **Plain HTML, CSS and JavaScript**, with no build step. Three.js currently loads from the jsDelivr CDN, so the first visit needs internet access to it.
 - **Models made from simple shapes in code**, as in the screenshots. Blender models can replace them later.
@@ -123,15 +123,15 @@ js/world/             Village, houses, trees, weather, day and night
 js/player/            Character, avatar, vehicles
 js/game/              Jobs, missions, coins, levels, villagers
 js/net/               Rooms and player syncing
-js/storage.js         Save, load, export
-data/jobs.json        Rewards, times and levels
+js/storage.js         Save and load (export comes later)
+js/game/autojob.js    Auto job, with its fares and times at the top
 data/missions.json
 data/lang/en.json     English text
 data/lang/ml.json     Malayalam text
 lib/                  Any libraries or fonts we decide to host ourselves
 ```
 
-Rewards, missions and text live in data files, so they can be changed without touching the code.
+Missions and text will live in data files, so they can be changed without touching the code.
 
 ## Build order
 
@@ -140,7 +140,7 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 | Phase | What gets built | Done when |
 |---|---|---|
 | 1. Walk in the village (built) | Road, houses, palms, paddy fields, character, camera, keyboard and touch controls | You can explore the village on a computer and a phone |
-| 2. Auto driver | Driving, passengers, route, timer, coins, saving | You can finish trips, and your coins survive a reload |
+| 2. Auto driver (built) | Driving, passengers, route, timer, coins, saving | You can finish trips, and your coins survive a reload |
 | 3. Chaya kada | Orders, making tea, serving, customer patience | You can run a full shift |
 | 4. Living village | Villagers, missions, levels, buses, weather, day and night, sound | All 10 missions can be finished |
 | 5. Home, avatar and language | Home screen, avatar choices, Malayalam | The whole game can be played in either language |

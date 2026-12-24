@@ -15,18 +15,24 @@
 <canvas id="game" aria-label="KeralaVerse game"></canvas>
 
 <div id="hud" hidden>
-  <div id="places" class="panel">Places found <b id="count">0/6</b></div>
+  <div id="purse" class="panel"><b id="coins">200</b> coins</div>
+  <div id="places" class="panel">Places <b id="count">0/6</b></div>
+  <canvas id="map" aria-label="Map"></canvas>
+  <div id="job" class="panel" hidden><div id="task"></div><div id="facts"><span id="far"></span><span id="time"></span><b id="fare"></b></div><div id="bar"><i></i></div></div>
   <button id="full" class="panel" hidden>Full screen</button>
   <div id="toast" class="panel" role="status"></div>
   <div id="keys" class="panel">WASD to walk, Shift to run, Space to jump, drag to look</div>
   <div id="stick"><i></i></div>
+  <div id="speed" class="panel" hidden><b>0</b> km/h</div>
+  <button id="act" hidden>Drive</button>
+  <button id="horn" hidden>Horn</button>
   <button id="jump">Jump</button>
 </div>
 
 <main id="start">
   <h1>KeralaVerse</h1>
   <p lang="ml">കേരളവേഴ്സ്</p>
-  <p id="message">Explore Payyur village and find all six places.</p>
+  <p id="message">Walk around Payyur, or get in the yellow auto and take passengers where they want to go.</p>
   <button id="play" disabled>Loading</button>
 </main>
 <script type="module" src="js/main.js"></script>

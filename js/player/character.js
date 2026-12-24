@@ -33,20 +33,22 @@ export class Character {
       const arm = new T.Group();
       box(arm, 0, -.5, 0, .4, 1.15, .48, skin);
       box(arm, 0, -.12, 0, .46, .5, .54, shirt);
-      this.limb(arm, k * .78, 2.25, k);
+      this.limb(arm, k * .78, 2.25, k, true);
       if (mundu || sari) continue;
       const leg = new T.Group();
       box(leg, 0, -.55, 0, .52, 1.1, .56, pants);
       box(leg, 0, -1.14, .06, .54, .12, .66, 0x5a3a26);
       this.limb(leg, k * .28, 1.2, -k);
     }
+    this.robe = mundu || !!sari;
     this.phase = 0; this.swing = 0;
   }
-  limb(parts, x, y, side) {
+  sit() { for (const { m, arm } of this.limbs) m.rotation.x = arm ? -1.1 : -1.5; }
+  limb(parts, x, y, side, arm = false) {
     const m = bake(parts);
     m.position.set(x, y, 0);
     this.root.add(m);
-    this.limbs.push({ m, side });
+    this.limbs.push({ m, side, arm });
   }
   animate(speed, grounded, dt) {
     this.phase += speed * dt * 1.25;

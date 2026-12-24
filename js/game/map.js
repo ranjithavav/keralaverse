@@ -1,0 +1,30 @@
+import { LANES } from '../world/roads.js';
+import { HOUSES, PADDIES, POND, SHOPS } from '../world/village.js';
+
+const SCALE = 1.15; // Screen pixels per metre.
+
+export class MiniMap {
+  constructor(canvas) { this.canvas = canvas; this.q = canvas.getContext('2d'); }
+  draw(x, z, heading, path, stop) {
+    const { canvas, q } = this, size = canvas.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
+    if (!size) return;
+    if (canvas.width !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
+    q.setTransform(dpr, 0, 0, dpr, 0, 0);
+    q.fillStyle = '#74b851'; q.fillRect(0, 0, size, size);
+    q.translate(size / 2, size / 2); q.scale(SCALE, SCALE); q.translate(-x, -z);
+    const rect = (c, [a, b, w, d]) => { q.fillStyle = c; q.fillRect(a - w / 2, b - d / 2, w, d); };
+    PADDIES.forEach(r => rect('#b5dc56', r)); rect('#3f9fae', POND); LANES.forEach(r => rect('#5c6063', r));
+    HOUSES.forEach(([a, b]) => rect('#b5482e', [a, b, 9, 10])); SHOPS.forEach(([a, b]) => rect('#f4c430', [a, b, 7, 8])); rect('#24507d', [68, -14, 9, 22]);
+    if (path) {
+      q.strokeStyle = '#ffd15c'; q.lineWidth = 3; q.lineJoin = 'round'; q.beginPath();
+      path.points.forEach(([a, b], i) => i ? q.lineTo(a, b) : q.moveTo(a, b)); q.stroke();
+    }
+    if (stop) { // Kept on the edge of the map when it is far away.
+      const edge = size / 2 / SCALE - 7, k = Math.min(1, edge / Math.max(Math.abs(stop.x - x), Math.abs(stop.z - z), .01));
+      q.beginPath(); q.arc(x + (stop.x - x) * k, z + (stop.z - z) * k, 5, 0, 7); q.fillStyle = '#c8402a'; q.fill(); q.strokeStyle = '#fff'; q.lineWidth = 2; q.stroke();
+    }
+    q.translate(x, z); q.rotate(Math.PI - heading);
+    q.beginPath(); q.moveTo(0, -8); q.lineTo(6, 7); q.lineTo(0, 3.5); q.lineTo(-6, 7); q.closePath();
+    q.fillStyle = '#fff'; q.fill(); q.strokeStyle = '#12352b'; q.lineWidth = 1.5; q.stroke();
+  }
+}

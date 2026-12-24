@@ -1,15 +1,25 @@
 import * as T from 'three';
 import { add, bake, box, colliders, cyl, group, solid } from '../engine/shapes.js';
 import { Character } from '../player/character.js';
+import { LANES } from './roads.js';
 
 const PI = Math.PI, C = { tile: 0xb5482e, cream: 0xf6ecd2, wood: 0x6b3f25, gold: 0xe0a526, laterite: 0xb0603f };
-export const BOUNDS = { x0: -31, x1: 43, z0: -98, z1: 42 };
+export const BOUNDS = { x0: -31, x1: 78, z0: -110, z1: 58 };
 export const PLACES = [
   { name: 'Chaya kada', x: -6, z: -4, r: 6 }, { name: 'Bus stop', x: 7, z: -14, r: 5 }, { name: 'Paddy fields', x: 24, z: 4, r: 13 },
-  { name: 'Vegetable shop', x: -6, z: -52, r: 6 }, { name: 'Textile shop', x: 6, z: -50, r: 6 }, { name: 'Pond', x: 32, z: -58, r: 11 }
+  { name: 'Vegetable shop', x: -6, z: -52, r: 6 }, { name: 'Textile shop', x: 6, z: -51, r: 6 }, { name: 'Pond', x: 32, z: -58, r: 11 }
 ];
 export const SPAWN = { x: -1.2, z: 10 };
-const WET = [[20, -1, 21, 15], [28, -19, 22, 15], [20, 17, 21, 15], [32, -58, 12, 12]];
+export const PADDIES = [[20, -1, 21, 15], [28, -19, 22, 15], [20, 17, 21, 15], [41, 28, 14, 22], [40, -82, 16, 18]];
+export const POND = [32, -58, 12, 12];
+// x, z, direction it faces, wall colour, two floors
+export const HOUSES = [
+  [-14, 28, 1, 0xdfeee6], [-14, 14, 1, 0xf3dfc0], [-13.5, -20, 1, C.cream], [-14, -37, 1, 0xdfeee6, true], [-14, -68, 1, 0xf6d9c4], [-14, -84, 1, C.cream],
+  [13.5, 33, -1, 0xf6d9c4], [13.5, -33, -1, 0xf3dfc0], [13.5, -67, -1, 0xdfeee6], [13.5, -84, -1, C.cream, true],
+  [68, 32, -1, C.cream], [68, 14, -1, 0xdfeee6], [68, -60, -1, 0xf3dfc0, true], [68, -80, -1, 0xf6d9c4]
+];
+export const SHOPS = [[-10.5, -4], [-10.5, -52], [10.5, -51]];
+const WET = [...PADDIES, POND];
 export const isWet = (x, z) => WET.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2);
 
 let seed = 7;
@@ -121,17 +131,9 @@ const clothStock = g => {
   cs.forEach((c, i) => { box(g, -2.8 + i * 1.05, 3, -2.1, .85, 2, .1, c); box(g, -2.8 + i * 1.05, 2.1, -2.03, .85, .16, .06, C.gold); });
   for (let i = 0; i < 9; i++) box(g, -3 + (i % 3) * 1.3, 1.92 + Math.floor(i / 3) * .2, 1.3, 1, .18, .8, cs[(i * 2) % 6]);
 };
-function wheel(p, x, y, z, r, w = .35) {
+export function wheel(p, x, y, z, r, w = .35) {
   cyl(p, x, y, z, r, w, 0x1d1d1f, r, 14).rotation.z = PI / 2;
   cyl(p, x, y, z, r * .5, w + .04, 0xc9ccd0, r * .5, 10).rotation.z = PI / 2;
-}
-function auto(p, x, z, rot) {
-  const g = group(p, x, 0, z, rot), b = 0x20242a, y = 0xf5bd1f;
-  solid(box(g, 0, .75, -.4, 2.6, .3, 4.2, b)); solid(box(g, 0, 1.4, -2.35, 2.6, 1.5, .4, b)); box(g, 0, 2.75, -2.4, 2.6, 1.3, .16, y); box(g, 0, 2.8, -2.5, 1.5, .62, .06, 0x9fd0dc);
-  for (const k of [-1, 1]) { solid(box(g, k * 1.24, 1.3, -1.5, .14, 1.2, 1.7, b), 'post'); box(g, k * 1.24, 2.6, .1, .12, 2.2, .12, b); box(g, k * 1.05, 2.5, 1.45, .12, 2, .12, b); box(g, k, 1.2, -2.58, .36, .3, .06, 0xe23a24); }
-  solid(box(g, 0, 3.5, -.5, 2.8, .3, 4.3, y)); solid(box(g, 0, 1.25, 1.7, 1.9, 1.1, .9, b)); box(g, 0, 1.05, 2.2, 1.1, .9, .5, y); box(g, 0, 1.5, 2.48, .5, .42, .1, 0xfff3c4);
-  solid(box(g, 0, 1.35, -1.4, 2.2, .4, 1, 0x7c2b22), 'post'); box(g, 0, 1.95, -1.9, 2.2, .9, .2, 0x7c2b22);
-  wheel(g, -1.1, .5, -1.6, .5); wheel(g, 1.1, .5, -1.6, .5); wheel(g, 0, .5, 2, .5, .3);
 }
 function bus(scene, p, x, z, rot) {
   const g = group(p, x, 0, z, rot);
@@ -142,6 +144,18 @@ function bus(scene, p, x, z, rot) {
   for (const k of [-1.5, 1.5]) cyl(g, k, 1.7, 6.5, .3, .12, 0xfff3c4).rotation.x = PI / 2;
   box(g, 0, 1.05, 6.5, 4.3, .4, .3, 0x33383d); box(g, 0, 1.9, 6.52, 1.8, .5, .06, 0x33383d);
   for (const k of [-1, 1]) for (const j of [-4, 4]) wheel(g, k * 1.9, .8, j, .8, .6);
+}
+function school(scene, p, x, z, rot) {
+  const g = group(p, x, 0, z, rot);
+  solid(box(g, 0, .3, .6, 22, .6, 9.4, 0xa9a59c));
+  solid(box(g, 0, 2.6, -.6, 20, 4.2, 6, 0xf5d56b));
+  box(g, 0, 1.1, 2.42, 20, 1.2, .08, 0x3a6ea5);
+  solid(hip(g, 0, 4.4, 0, 24, 3.2, 10.4));
+  for (let i = 0; i < 6; i++) solid(box(g, -10 + i * 4, 2.5, 4.2, .34, 3.9, .34, 0xfafafa), 'post');
+  for (const k of [-7.5, -2.5, 2.5, 7.5]) { box(g, k - 1, 2, 2.47, 1.3, 2.9, .14, C.wood); box(g, k + 1, 2.8, 2.47, 1.5, 1.4, .12, C.wood); box(g, k + 1, 2.8, 2.54, 1.2, 1.1, .05, 0x274a54); }
+  sign(scene, g, ['സ്കൂൾ  School'], 0, 4.5, 5.3, 7, 1.1, '#24507d', '#fffdf6');
+  box(g, 0, 4.5, 5.22, 7.2, 1.25, .1, C.wood);
+  solid(box(g, 0, .15, 5.7, 5, .3, .9, 0xa9a59c), 'post');
 }
 function busStop(scene, p, x, z, rot) {
   const g = group(p, x, 0, z, rot);
@@ -168,12 +182,16 @@ export function buildVillage(scene, phone) {
   const p = new T.Group();
   // Ground and road stay separate so their large faces do not join the culling chunks.
   const flat = new T.Group();
-  box(flat, 0, -.55, -28, 320, 1, 300, 0x74b851);
-  box(flat, 0, -.05, -28, 8, .15, 300, 0x5c6063);
-  for (const k of [-1, 1]) box(flat, k * 4.7, -.06, -28, 1.6, .15, 300, 0xb87649);
-  for (let i = 0; i < 50; i++) box(flat, 0, .035, 90 - i * 5, .22, .02, 2.4, 0xf4f1e4);
+  box(flat, 22, -.55, -28, 340, 1, 320, 0x74b851);
+  LANES.forEach(([x, z, w, d], i) => {
+    const y = -.05 - i * .004; // Slightly different heights stop the crossings from flickering.
+    box(flat, x, y, z, w, .15, d, 0x5c6063);
+    box(flat, x, y - .012, z, w + (w < d ? 3.2 : 0), .15, d + (w < d ? 0 : 3.2), 0xb87649);
+    const long = Math.max(w, d);
+    for (let k = 5; k < long - 3; k += 5) w < d ? box(flat, x, .035, z - d / 2 + k, .22, .02, 2.4, 0xf4f1e4) : box(flat, x - w / 2 + k, .035, z, 2.4, .02, .22, 0xf4f1e4);
+  });
   for (let i = 0; i < 26; i++) {
-    const a = i / 26 * PI * 2, m = add(flat, new T.SphereGeometry(1, 14, 8), i % 2 ? 0x5fa868 : 0x4d9a62, Math.cos(a) * 118, -5, -28 + Math.sin(a) * 128);
+    const a = i / 26 * PI * 2, m = add(flat, new T.SphereGeometry(1, 14, 8), i % 2 ? 0x5fa868 : 0x4d9a62, 22 + Math.cos(a) * 128, -5, -26 + Math.sin(a) * 134);
     m.scale.set(24, 16 + (i * 7 % 11), 24);
   }
   const ground = bake(flat);
@@ -181,23 +199,22 @@ export function buildVillage(scene, phone) {
   scene.add(ground);
 
   const L = PI / 2;
-  house(p, -14, 28, L, 0xdfeee6); house(p, -14, 14, L, 0xf3dfc0); house(p, -13.5, -20, L); house(p, -14, -37, L, 0xdfeee6, true);
-  house(p, -14, -68, L, 0xf6d9c4); house(p, -14, -84, L); house(p, 13.5, 33, -L, 0xf6d9c4); house(p, 13.5, -35, -L, 0xf3dfc0);
-  house(p, 13.5, -67, -L, 0xdfeee6); house(p, 13.5, -84, -L, C.cream, true);
+  for (const [x, z, face, wall, two] of HOUSES) house(p, x, z, face * L, wall, two);
+  school(scene, p, 68, -14, -L);
   shop(scene, p, -10.5, -4, L, 0x2f9a92, ['ചായക്കട', 'Chaya Kada'], '#f4c430', teaStock);
   shop(scene, p, -10.5, -52, L, 0x86b35a, ['പച്ചക്കറി', 'Vegetables'], '#24633a', vegStock);
-  shop(scene, p, 10.5, -50, -L, 0xd98fa6, ['തുണിക്കട', 'Textiles'], '#7d2550', clothStock);
-  busStop(scene, p, 8, -14, -L); bus(scene, p, 2.1, -27, 0); auto(p, -4, -12, PI);
+  shop(scene, p, 10.5, -51, -L, 0xd98fa6, ['തുണിക്കട', 'Textiles'], '#7d2550', clothStock);
+  busStop(scene, p, 8, -14, -L); bus(scene, p, 4.7, -27.2, 0);
   const n = phone ? 750 : 1700;
-  paddy(scene, p, 20, -1, 21, 15, n); paddy(scene, p, 28, -19, 22, 15, n); paddy(scene, p, 20, 17, 21, 15, n);
+  for (const [x, z, w, d] of PADDIES) paddy(scene, p, x, z, w, d, n);
 
   box(p, 32, .0, -58, 12, .12, 12, 0x3f9fae);
   for (const k of [-1, 1]) { solid(box(p, 32 + k * 6.5, .3, -58, 1, .6, 14, C.laterite), 'post'); solid(box(p, 32, .3, -58 + k * 6.5, 14, .6, 1, C.laterite), 'post'); }
 
-  [[-7, -12.5], [-20, -10], [-21, -28], [-8, -29], [8.5, -24], [7.3, -43], [-7.5, -45], [35, 8], [36, -8], [-22, 4], [-19, 7], [20, -46], [-24, -46], [40, -31], [8.5, -58], [-8, -60],
-   [-25, 20], [-24, 35], [24, 32], [36, 30], [-24, -60], [-25, -76], [24, -76], [36, -72], [26, -90], [38, -88], [-7, -76], [7, -75], [-7, 21], [38, -46]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
-  for (let i = 0; i < 9; i++) { palm(p, -37 - i % 3, 40 - i * 17, 9 + i % 3); palm(p, 49 + i % 3, 36 - i * 17, 9 + i % 3); }
-  [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [22, -38], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
+  [[-7, -12.5], [-20, -10], [-21, -28], [-8, -29], [8.5, -24], [-7.5, -45], [35, 8], [36, -8], [-22, 4], [-19, 7], [20, -48], [-24, -46], [40, -31], [8.5, -58], [-8, -60],
+   [-25, 20], [-24, 35], [24, 32], [-24, -60], [-25, -76], [24, -76], [26, -90], [-7, -76], [7, -75], [-7, 21], [41, -48], [46, -8], [44, -26], [47, -62], [61, 24], [61, 2], [61, -32], [73, -34], [61, -52], [61, -70], [61, -90], [72, 44], [30, 54], [12, 53], [44, 54], [24, -104], [44, -105], [66, -104], [-24, 50]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
+  for (let i = 0; i < 9; i++) { palm(p, -37 - i % 3, 55 - i * 19, 9 + i % 3); palm(p, 84 + i % 3, 52 - i * 19, 9 + i % 3); }
+  [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [22, -29.5], [62, -44], [74, 2], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
 
   // Laterite wall around the village. The invisible part is taller, so it cannot be jumped.
   const { x0, x1, z0, z1 } = BOUNDS, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -209,7 +226,7 @@ export function buildVillage(scene, phone) {
 
   const people = [
     [{ shirt: 0xe8e2cf, mundu: true, skin: 0x8f5a38 }, -7, .3, -5.6, -1.2], [{ shirt: 0x9b2f5c, sari: 0x2c8c74 }, 6.9, .3, -12.6, -1.3],
-    [{ shirt: 0x2d8a74, sari: 0xf8efd8, skin: 0xd19a6b }, 6.6, 0, -53, 1.2], [{ shirt: 0x3a8f5a, mundu: true, skin: 0x8f5a38 }, -11.6, .3, -50.6, PI / 2]
+    [{ shirt: 0x2d8a74, sari: 0xf8efd8, skin: 0xd19a6b }, 7.4, .3, -54, 1.2], [{ shirt: 0x3a8f5a, mundu: true, skin: 0x8f5a38 }, -11.6, .3, -50.6, PI / 2]
   ];
   for (const [look, x, y, z, rot] of people) {
     const c = new Character(look);

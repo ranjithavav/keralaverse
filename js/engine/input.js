@@ -6,7 +6,7 @@ export class Input {
   constructor(canvas, stick, jumpButton) {
     this.stick = stick; this.knob = stick.firstElementChild; this.jumpButton = jumpButton;
     this.keys = new Set(); this.looks = new Map(); this.stickId = null;
-    this.sx = 0; this.sy = 0; this.dx = 0; this.dy = 0; this.zoom = 1; this.jumpAt = -1e9;
+    this.sx = 0; this.sy = 0; this.dx = 0; this.dy = 0; this.zoom = 1; this.jumpAt = -1e9; this.actions = new Set();
     this.enabled = false;
     this.setTouch(matchMedia('(pointer: coarse)').matches);
 
@@ -23,6 +23,8 @@ export class Input {
       if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
       if (KEYS[e.code] || e.code === 'Space') { e.preventDefault(); this.setTouch(false); }
       if (e.code === 'Space' && !e.repeat) this.pressJump();
+      if (e.code === 'KeyE' && !e.repeat) this.actions.add('use');
+      if (e.code === 'KeyH' && !e.repeat) this.actions.add('horn');
       this.keys.add(e.code);
     });
     addEventListener('keyup', e => this.keys.delete(e.code));
@@ -81,6 +83,17 @@ export class Input {
     Object.assign(this.stick.style, { left: '', top: '', bottom: '' });
   }
   reset() { this.release(); this.keys.clear(); this.looks.clear(); this.jumpButton.classList.remove('down'); }
+
+  take(name) { return this.actions.delete(name); }
+  // Pedals and steering, each -1 to 1. On touch any push drives; pulling down brakes, then reverses.
+  drive() {
+    if (this.stickId !== null) {
+      const d = Math.min(1, Math.hypot(this.sx, this.sy));
+      return { pedal: d < .15 ? 0 : this.sy < -.4 ? this.sy : d, steer: Math.sign(this.sx) * Math.abs(this.sx) ** 1.4, brake: false };
+    }
+    const on = (...k) => k.some(c => this.keys.has(c)) ? 1 : 0;
+    return { pedal: on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown'), steer: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), brake: !!on('Space') };
+  }
 
   // Direction (x right, y forward) with length 0 to 1, and whether to run.
   direction() {
