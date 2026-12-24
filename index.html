@@ -41,6 +41,8 @@
       <p id="shop-keys" data-t="tea.keys"></p>
     </div>
   </div>
+  <button id="say" class="panel" hidden data-t="friend.chat"></button>
+  <div id="phrases" role="group" data-label="friend.chatLabel" hidden></div>
   <button id="act" hidden></button>
   <button id="horn" hidden data-t="ui.horn"></button>
   <button id="jump" data-t="ui.jump"></button>
@@ -74,13 +76,31 @@
   <p lang="ml">കേരളവേഴ്സ്</p>
   <p id="message">Loading. തുറക്കുന്നു.</p>
   <p id="progress" hidden></p>
-  <div class="row"><button id="play" hidden data-t="ui.play"></button><button id="dress" hidden data-t="ui.character"></button></div>
+  <div class="row"><button id="play" hidden data-t="ui.play"></button><button id="dress" hidden data-t="ui.character"></button><button id="friends-open" hidden data-t="friend.open"></button></div>
   <div class="row small" id="options" hidden>
     <div id="lang" role="group" data-label="ui.language"><button data-lang="en" lang="en">English</button><button data-lang="ml" lang="ml">മലയാളം</button></div>
     <button id="mute"></button>
     <button id="full" hidden></button>
   </div>
 </main>
+
+<section id="friends" class="sheet scroll" hidden aria-labelledby="f-title">
+  <h2 id="f-title" data-t="friend.title"></h2>
+  <p class="line"><span data-t="friend.you"></span> <b id="f-name"></b> <button id="f-name-new" data-t="friend.another"></button></p>
+  <p id="f-status" role="status" hidden></p>
+  <div id="f-out">
+    <button id="f-make" class="main" data-t="friend.make"></button>
+    <form id="f-join"><label for="f-code" data-t="friend.or"></label><div class="row"><input id="f-code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button id="f-go" data-t="friend.join"></button></div></form>
+    <p id="f-care" data-t="friend.care"></p>
+  </div>
+  <div id="f-in" hidden>
+    <p class="line"><span data-t="friend.codeIs"></span> <b id="f-room"></b> <button id="f-share" data-t="friend.share"></button></p>
+    <p id="f-count"></p>
+    <ul id="f-list"></ul>
+    <div class="row"><button id="f-lock"></button><button id="f-mute"></button><button id="f-leave" data-t="friend.leave"></button></div>
+  </div>
+  <button id="f-close" data-t="friend.close"></button>
+</section>
 
 <section id="look" hidden aria-labelledby="look-title">
   <h2 id="look-title" data-t="ui.character"></h2>

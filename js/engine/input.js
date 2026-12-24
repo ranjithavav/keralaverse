@@ -16,7 +16,7 @@ export class Input {
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom *= Math.exp(e.deltaY * .001); }, { passive: false });
     jumpButton.addEventListener('pointerdown', e => { e.preventDefault(); this.pressJump(); jumpButton.classList.add('down'); });
     for (const t of ['pointerup', 'pointercancel', 'pointerleave']) jumpButton.addEventListener(t, () => jumpButton.classList.remove('down'));
-    for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
+    for (const t of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(t, e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
     document.addEventListener('touchmove', e => { if (!e.target.closest?.('.scroll')) e.preventDefault(); }, { passive: false });
 
     addEventListener('keydown', e => {

@@ -1,9 +1,9 @@
 import * as T from 'three';
 import { add, bake, box, colliders, cyl, group, solid } from '../engine/shapes.js';
+import { BOUNDS } from './bounds.js';
 import { LANES } from './roads.js';
 
 const PI = Math.PI, GLASS = 0x274a54, LAMP = 0x274a55, C = { tile: 0xb5482e, cream: 0xf6ecd2, wood: 0x6b3f25, gold: 0xe0a526, laterite: 0xb0603f };
-export const BOUNDS = { x0: -31, x1: 78, z0: -110, z1: 58 };
 export const PLACES = [
   { name: 'Chaya kada', x: -6, z: -4, r: 6 }, { name: 'Bus stop', x: 7, z: -14, r: 5 }, { name: 'Paddy fields', x: 24, z: 4, r: 13 },
   { name: 'Vegetable shop', x: -6, z: -52, r: 6 }, { name: 'Textile shop', x: 6, z: -51, r: 6 }, { name: 'Pond', x: 32, z: -58, r: 11 }
@@ -16,6 +16,16 @@ export const HOUSES = [
   [-14, 28, 1, 0xdfeee6, false, "Shivani's home"], [-14, 14, 1, 0xf3dfc0, false, "Adhu's home"], [-13.5, -20, 1, C.cream, false, "Ishani's home"], [-14, -37, 1, 0xdfeee6, true], [-14, -68, 1, 0xf6d9c4], [-14, -84, 1, C.cream],
   [13.5, 33, -1, 0xf6d9c4], [13.5, -33, -1, 0xf3dfc0, false, "Achu's home"], [13.5, -67, -1, 0xdfeee6], [13.5, -84, -1, C.cream, true],
   [68, 32, -1, C.cream], [68, 14, -1, 0xdfeee6], [68, -60, -1, 0xf3dfc0, true], [68, -80, -1, 0xf6d9c4]
+];
+// Temples, seen from outside only: x, z, which way they face, size, style, and their names.
+export const TEMPLES = [
+  [-17, 46, PI / 2, 1.2, 'tall', 'ഗുരുവായൂർ ക്ഷേത്രം', 'Guruvayoor Temple'], [41, 1, PI / 2, .9, 'round', 'പയ്യൂർക്കാവ് ദുർഗ്ഗാ ക്ഷേത്രം', 'Payyurkkavu Durga Temple'],
+  [26.5, 32.5, 0, .95, 'gate', 'പയ്യൂർ സുബ്രഹ്മണ്യസ്വാമി ക്ഷേത്രം', 'Payyur Subrahmanyaswami Temple'], [44.5, -57, 0, .85, 'grove', 'മഹർഷിക്കാവ് ക്ഷേത്രം', 'Maharshikkavu Temple']
+];
+// Boards beside the road: x, z, 1 if read by people going north or -1 going south, and the town.
+const TOWNS = [
+  [6.7, -5.5, 1, 'ഗുരുവായൂർ', 'Guruvayoor'], [-6.6, -40.3, 1, 'കുന്നംകുളം', 'Kunnamkulam'], [6.7, -93, 1, 'ചൂണ്ടൽ', 'Choondal'],
+  [6.7, 41.6, -1, 'കേച്ചേരി', 'Kecheri'], [48, -36.5, 1, 'കൂനംമൂച്ചി', 'Koonammuchi'], [59.8, 39.5, -1, 'പെരിങ്ങോട്', 'Peringodu']
 ];
 export const SHOPS = [[-10.5, -4], [-10.5, -52], [10.5, -51]];
 const WET = [...PADDIES, POND];
@@ -102,6 +112,36 @@ function house(scene, p, x, z, rot, wall = C.cream, two = false, name = '') {
   }
   solid(box(g, 0, .15, 5.7, 2.6, .3, .9, 0xb35a42), 'post');
   if (name) { box(g, 0, 4.5, 5.35, 5.3, 1.15, .12, C.wood); sign(scene, g, [name], 0, 4.5, 5.43, 5, .9, '#fffdf6', '#7a1f14'); }
+}
+// A walled hall with a tiled roof, an entrance tower, a gold flagpole and a lamp tower in front.
+function temple(scene, p, x, z, rot, size, style, ml, en) {
+  const g = group(p, x, 0, z, rot), stone = 0xa9a59c, wall = style === 'grove' ? C.laterite : 0xfbf6e6;
+  g.scale.setScalar(size);
+  solid(box(g, 0, .2, 0, 11, .4, 10, stone));
+  solid(box(g, 0, 1.9, 0, 10, 3, 9, wall)); solid(hip(g, 0, 3.3, 0, 11.6, 2, 10.6));
+  // Rows of small brass lamps along the walls.
+  for (const y of [1.1, 1.8, 2.5]) for (let i = 0; i < 12; i++) {
+    const k = -4.6 + i * .836;
+    if (Math.abs(k) > 2.3) box(g, k, y, 4.55, .16, .16, .1, C.gold);
+    for (const side of [-1, 1]) box(g, side * 5.04, y, k * .9, .1, .16, .16, C.gold);
+  }
+  // The shrine roof rising behind the entrance.
+  if (style === 'round') { cyl(g, 0, 4.6, -1.8, 2.3, 1.6, wall, 2.3, 18); cyl(g, 0, 6.5, -1.8, 3, 2.4, C.tile, .1, 18); cyl(g, 0, 7.9, -1.8, .16, .7, C.gold, .03, 8); }
+  else { box(g, 0, 4.8, -1.8, 4, 1.6, 4, wall); hip(g, 0, 5.4, -1.8, 5.6, 2.2, 5.6); cyl(g, 0, 7.8, -1.8, .16, .7, C.gold, .03, 8); }
+  // Entrance, with one to three roofs.
+  const floors = { tall: 3, gate: 2, round: 1, grove: 1 }[style];
+  solid(box(g, 0, 2.3, 4.6, 4.4, 4, 1.8, wall));
+  box(g, 0, 1.7, 5.54, 1.9, 2.7, .1, C.wood); box(g, 0, 1.7, 5.6, .06, 2.5, .04, C.gold);
+  for (const k of [-1.3, 1.3]) solid(cyl(g, k, 1.9, 5.8, .16, 3.2, C.wood, .13, 8), 'post');
+  let y = 4.1, w = 6;
+  for (let i = 0; i < floors; i++) { hip(g, 0, y, 4.7, w, 1.3, 3.6 - i * .4); if (i < floors - 1) { box(g, 0, y + 1.3, 4.7, w - 2.6, 1.5, 1.7 - i * .2, wall); for (const k of [-.7, .7]) box(g, k, y + 1.4, 5.58 - i * .1, .5, .7, .06, C.wood); } y += 1.75; w -= .9; }
+  for (const k of [-.7, 0, .7]) cyl(g, k, y - .3, 4.7, .11, .6, C.gold, .02, 7);
+  box(g, 0, 3.72, 6.42, 6.5, 1.36, .1, C.wood); sign(scene, g, [ml, en], 0, 3.72, 6.49, 6.2, 1.16, '#7a1f14', '#ffe9a8');
+  for (const k of [-3.1, 3.1]) solid(box(g, k, 1.75, 6.36, .16, 3.3, .16, C.wood), 'post');
+  // Flagpole and lamp tower.
+  solid(cyl(g, 4.2, .35, 7.4, .7, .7, stone, .6, 10)); solid(cyl(g, 4.2, 4.6, 7.4, .13, 8.4, C.gold, .09, 9), 'post'); box(g, 4.2, 8.5, 7.7, .08, .8, .6, 0xc8402a);
+  for (let i = 0; i < 6; i++) cyl(g, -4.2, .35 + i * .55, 7.4, .72 - i * .09, .16, stone, .72 - i * .09, 10);
+  solid(cyl(g, -4.2, 1.7, 7.4, .3, 3.4, 0x8f8b82, .16, 10));
 }
 function shop(scene, p, x, z, rot, wall, title, bg, stock) {
   const g = group(p, x, 0, z, rot);
@@ -223,7 +263,7 @@ export function buildVillage(scene, phone) {
   for (const k of [-1, 1]) { solid(box(p, 32 + k * 6.5, .3, -58, 1, .6, 14, C.laterite), 'post'); solid(box(p, 32, .3, -58 + k * 6.5, 14, .6, 1, C.laterite), 'post'); }
 
   [[-7, -12.5], [-20, -10], [-21, -28], [-8, -29], [8.5, -24], [-7.5, -45], [35, 8], [36, -8], [-22, 4], [-19, 7], [20, -48], [-24, -46], [40, -31], [8.5, -58], [-8, -60],
-   [-25, 20], [-24, 35], [24, 32], [-24, -60], [-25, -76], [24, -76], [26, -90], [-7, -76], [7, -75], [-7, 21], [41, -48], [46, -8], [44, -26], [47, -62], [61, 24], [61, 2], [61, -32], [73, -34], [61, -52], [61, -70], [61, -90], [72, 44], [30, 54], [12, 53], [44, 54], [24, -104], [44, -105], [66, -104], [-24, 50]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
+   [-25, 20], [-24, 35], [-24, -60], [-25, -76], [24, -76], [26, -90], [-7, -76], [7, -75], [-7, 21], [41, -48], [46, -8], [44, -26], [61, 24], [61, 2], [61, -32], [73, -34], [61, -52], [61, -70], [61, -90], [72, 44], [30, 54], [12, 53], [44, 54], [24, -104], [44, -105], [66, -104], [-28, 53]].forEach(([x, z], i) => palm(p, x, z, 8.5 + i % 4));
   for (let i = 0; i < 9; i++) { palm(p, -37 - i % 3, 55 - i * 19, 9 + i % 3); palm(p, 84 + i % 3, 52 - i * 19, 9 + i % 3); }
   [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [22, -29.5], [62, -44], [74, 2], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
 
@@ -233,6 +273,14 @@ export function buildVillage(scene, phone) {
   for (const z of [z0, z1]) {
     box(p, (x0 - 5.6) / 2, .7, z, -5.6 - x0, 1.4, .7, C.laterite); box(p, (x1 + 5.6) / 2, .7, z, x1 - 5.6, 1.4, .7, C.laterite);
     for (let i = 0; i < 8; i++) box(p, -4.9 + i * 1.4, 1.2, z, 1.4, .3, .25, i % 2 ? 0xc8402a : 0xfafafa);
+  }
+
+  for (const t of TEMPLES) temple(scene, p, ...t);
+  for (const [x, z] of [[38, -54], [38.6, -62], [50.4, -55], [50.6, -61], [44, -65]]) palm(p, x, z, 7.5);
+  for (const [x, z, way, ml, en] of TOWNS) {
+    const g = group(p, x, 0, z, way > 0 ? 0 : PI);
+    for (const k of [-1.35, 1.35]) solid(cyl(g, k, 2.4, -.12, .09, 4.8, 0x9aa3a0, .09, 7), 'post');
+    box(g, 0, 4.1, 0, 3.6, 1.6, .1, 0xfffdf6); sign(scene, g, [ml, en], 0, 4.1, .06, 3.4, 1.4, '#0f6b3c', '#fffdf6');
   }
 
   // Street lamps: a post, a glass that glows at night, and a pool of light on the ground.

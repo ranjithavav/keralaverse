@@ -9,6 +9,8 @@ import { TeaShop } from './game/teashop.js';
 import { TeaShopView } from './game/teashop-view.js';
 import { Villagers } from './game/villagers.js';
 import { getLang, setLang, t } from './lang/index.js';
+import { Friends } from './net/friends.js';
+import { MODES, cleanCode } from './net/room.js';
 import { Auto } from './player/auto.js';
 import { Character } from './player/character.js';
 import { CHOICES, COLOR, SKIN, surprise, tidy, wear } from './player/look.js';
@@ -22,7 +24,7 @@ const $ = id => document.getElementById(id), play = $('play'), canvas = $('game'
 const MIRROR = { x: 8, z: 11 }, ORDER = ['clothes', 'color', 'skin', 'hair', 'face', 'extra'];
 const phone = matchMedia('(pointer: coarse)').matches;
 
-function fail(text) { window.gameError = true; $('start').hidden = false; $('look').hidden = true; $('message').textContent = text; play.hidden = $('dress').hidden = $('options').hidden = true; }
+function fail(text) { window.gameError = true; $('start').hidden = false; $('look').hidden = true; $('message').textContent = text; play.hidden = $('dress').hidden = $('friends-open').hidden = $('options').hidden = true; }
 
 function start() {
   const data = load(); setLang(data.lang);
@@ -187,13 +189,13 @@ function start() {
     $('full').textContent = t(document.fullscreenElement ? 'ui.exitFull' : 'ui.full');
     for (const b of $('lang').children) b.setAttribute('aria-pressed', b.dataset.lang === getLang());
   }
-  $('lang').addEventListener('click', e => { const l = e.target.dataset.lang; if (l) { setLang(data.lang = l); words(); keep(); } });
+  $('lang').addEventListener('click', e => { const l = e.target.dataset.lang; if (l) { setLang(data.lang = l); words(); friends.relabel(); keep(); } });
 
   // The menu always shows a sunny morning. The real time and weather come back when you play.
   function openMenu() {
     if (working || talking || !$('missions').hidden) return;
     if (driving && Math.abs(auto.speed) > 2) return toast(t('ui.stopMenu'));
-    auto.speed = 0; playing = false; pause(true); $('hud').hidden = true; $('start').hidden = false;
+    auto.speed = 0; playing = false; pause(true); $('hud').hidden = true; $('start').hidden = false; friends.menu(false);
     if (!away) away = { hour: sky.hour, wet: sky.wet, raining: sky.raining, left: sky.left };
     Object.assign(sky, { hour: 8.6, wet: 0, raining: false, left: 99 });
     words(); keep();
@@ -240,7 +242,7 @@ function start() {
     const next = new Character(wear(data.look));
     old.parent.add(next.root); next.root.position.copy(old.position); next.root.rotation.copy(old.rotation); next.root.scale.copy(old.scale);
     hero.remove(); hero = next; if (driving) hero.sit();
-    keep();
+    keep(); friends.room.changedLook();
   }
   $('dress').addEventListener('click', openLook);
   $('look-done').addEventListener('click', closeLook);
@@ -261,6 +263,21 @@ function start() {
     }
     camera.lookAt(aim);
   }
+
+  const friends = new Friends({
+    scene, data, keep, toast, sound,
+    state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : [body.x, body.y, body.z, heading, playing ? speed : 0, working ? MODES.work : playing ? MODES.walk : MODES.menu],
+    world: () => { const { hour, wet, raining, left } = away ?? sky; return { hour, wet, raining, left, buses: buses.all.map(b => b.s) }; },
+    setWorld: ({ hour, wet, raining, left, buses: at }) => {
+      const s = away ?? sky, gap = Math.abs(hour - s.hour);
+      if (gap > .15 && gap < 23.85) s.hour = hour;
+      if (Math.abs(wet - s.wet) > .4) s.wet = wet;
+      Object.assign(s, { raining, left }); buses.follow(at);
+    }
+  });
+  function openFriends() { $('start').hidden = true; $('friends').hidden = false; $('friends').scrollTop = 0; friends.paint(); }
+  $('friends-open').addEventListener('click', openFriends);
+  $('f-close').addEventListener('click', () => { $('friends').hidden = true; $('start').hidden = false; });
 
   const nearAuto = () => !driving && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
   function use() {
@@ -289,7 +306,7 @@ function start() {
   function hud() {
     const at = driving ? auto : { x: body.x, z: body.z, heading }, on = job.state !== 'off';
     const goal = missions.target(at.x, at.z, people.where);
-    map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop, goal);
+    map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop, goal, friends.where());
     $('sky').textContent = sky.label;
     $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : near());
     $('act').textContent = driving ? t('ui.out') : near() ? t(near().label) : '';
@@ -352,10 +369,13 @@ function start() {
     sky.update(away ? 0 : dt, seen.x, seen.z);
     const others = working ? [] : [{ x: body.x, z: body.z, walking: !driving }];
     if (!driving) others.push({ x: auto.x, z: auto.z, parked: true });
-    buses.update(playing ? dt : 0, others, (x, z) => sound.farHorn(1 - Math.hypot(x - body.x, z - body.z) / 60));
+    others.push(...friends.where());
+    // With friends around, the village keeps going while the menu is open.
+    buses.update(playing || friends.room.on ? dt : 0, others, (x, z) => sound.farHorn(1 - Math.hypot(x - body.x, z - body.z) / 60));
     if (!driving) buses.nudge(body);
     people.update(dt, body.x, body.z, talking);
     for (const v of people.all) { v.body.root.visible = !model; if (!playing) v.mark.visible = false; }
+    friends.update(dt, { x: body.x, z: body.z, top: driving ? 5.4 : body.y + 4.2 });
     sound.ambience({ wet: sky.wet, night: sky.night, speed: auto.speed, driving: driving && playing });
   }
 
@@ -431,7 +451,9 @@ function start() {
   });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); renderer.setAnimationLoop(null); fail(t('ui.graphics')); });
 
-  openMenu(); play.hidden = $('dress').hidden = $('options').hidden = false;
+  openMenu(); play.hidden = $('dress').hidden = $('friends-open').hidden = $('options').hidden = false;
+  const invited = cleanCode(new URLSearchParams(location.search).get('room'));
+  if (invited) { const u = new URL(location.href); u.searchParams.delete('room'); history.replaceState(null, '', u); $('f-code').value = invited; openFriends(); }
   play.addEventListener('click', closeMenu);
   $('act').addEventListener('click', () => { input.actions.add('use'); $('act').blur(); });
   $('horn').addEventListener('pointerdown', e => { e.preventDefault(); sound.unlock(); input.actions.add('horn'); $('horn').classList.add('down'); });
@@ -443,7 +465,7 @@ function start() {
     document.addEventListener('fullscreenchange', words);
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { friends, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
 try { start(); } catch (e) { console.error(e); fail(t('ui.crash')); }

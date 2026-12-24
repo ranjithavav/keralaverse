@@ -3,7 +3,7 @@ import { bake, box } from '../engine/shapes.js';
 import { nearest, onRoad } from '../world/roads.js';
 import { wheel } from '../world/village.js';
 
-const TOP = 14, OFF_ROAD = 7, REVERSE = 5, RADIUS = 1.3, SPOTS = [1.35, 0, -1.35];
+const TOP = 14, OFF_ROAD = 7, REVERSE = 5, RADIUS = 1.3, SPOTS = [1.35, 0, -1.35], WHEELS = [[-1.1, -1.6, .35], [1.1, -1.6, .35], [0, 2, .3]];
 
 export class Auto {
   constructor(solids, x, z, heading) {
@@ -16,7 +16,7 @@ export class Auto {
     this.shell = new T.Group();
     this.root.add(this.shell);
     this.shell.add(bake(model()));
-    this.wheels = [[-1.1, -1.6, .35], [1.1, -1.6, .35], [0, 2, .3]].map(([wx, wz, w]) => {
+    this.wheels = WHEELS.map(([wx, wz, w]) => {
       const hub = new T.Group(), parts = new T.Group();
       wheel(parts, 0, 0, 0, .5, w);
       box(parts, 0, 0, 0, w + .06, .1, .46, 0x7d8288);
@@ -100,6 +100,13 @@ export class Auto {
   }
 }
 
+// The whole auto as one still object, for showing friends' autos.
+export function autoModel() {
+  const g = new T.Group(), parts = model();
+  for (const [x, z, w] of WHEELS) wheel(parts, x, .5, z, .5, w);
+  g.add(bake(parts));
+  return g;
+}
 function model() {
   const g = new T.Group(), b = 0x20242a, y = 0xf5bd1f;
   box(g, 0, .75, -.4, 2.6, .3, 4.2, b); box(g, 0, 1.4, -2.35, 2.6, 1.5, .4, b); box(g, 0, 2.75, -2.4, 2.6, 1.3, .16, y); box(g, 0, 2.8, -2.5, 1.5, .62, .06, 0x9fd0dc);

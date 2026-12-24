@@ -86,7 +86,7 @@ button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
 }
 
 /* Chaya kada */
-.working #act, .working #job, .working #toast, .working #level, .working #sky, .working #menu, .working #map, .working #keys, .working #stick, .working #jump { display: none !important; }
+.working #act, .working #job, .working #toast, .working #level, .working #sky, .working #menu, .working #say, .working #phrases, .working #map, .working #keys, .working #stick, .working #jump { display: none !important; }
 #orders { position: absolute; inset: 0; }
 .order { position: absolute; left: 0; top: 0; min-width: 84px; padding: 7px 9px 8px; border-radius: 10px; background: var(--cream); color: #1d2b24; font-size: 13px; pointer-events: auto; will-change: transform; }
 .order div { display: flex; justify-content: center; gap: 1px; margin: 2px 0 5px; }
@@ -147,3 +147,20 @@ button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
 :lang(ml) #task, :lang(ml) #toast { font-size: 16px; }
 :lang(ml) #keys { font-size: 13px; }
 @media (max-width: 350px) { :lang(ml) #stations button { font-size: 10px; } }
+
+/* Friends */
+#say { top: calc(224px + var(--t)); right: calc(14px + var(--r)); min-height: 44px; min-width: 64px; pointer-events: auto; background: #6b2fa8; }
+.touch #say { top: calc(186px + var(--t)); padding: 8px 10px; }
+#phrases { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(400px, calc(100% - 28px)); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; border-radius: 14px; background: var(--cream); pointer-events: auto; }
+#phrases button { min-height: 48px; padding: 4px 6px; border-radius: 10px; background: #e6ece2; color: #1d2b24; font-size: 14px; line-height: 1.2; }
+#friends { top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: calc(100% - 20px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+#friends p { margin: 10px 0; } #friends button { touch-action: manipulation; } #friends button:disabled { opacity: .5; }
+#friends .main, #f-share { background: var(--red); color: #fff; }
+#friends .line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .line b { font-size: 18px; color: var(--green); } .line button { margin: 0 !important; min-height: 44px !important; }
+#f-room { font-size: 30px !important; letter-spacing: 4px; user-select: text; -webkit-user-select: text; }
+#f-status { background: #fff1c9; border-radius: 10px; padding: 10px 12px; }
+#f-join label { display: block; margin: 12px 0 6px; } #f-join .row { flex-wrap: nowrap; } #f-join button { margin: 0; }
+#f-code { flex: 1; min-width: 0; min-height: 50px; border: 2px solid #b9c4b5; border-radius: 10px; padding: 0 14px; font: 700 20px "Segoe UI", system-ui, sans-serif; letter-spacing: 4px; text-transform: uppercase; background: #fff; color: #1d2b24; user-select: text; -webkit-user-select: text; }
+#friends #f-care { font-size: 13px; color: #59695f; }
+#f-list { list-style: none; padding: 0; margin: 0 0 12px; } #f-list li { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid #dde3d8; } #f-list button { margin: 0; min-height: 40px; }
+@media (max-height: 420px) { .touch #say { top: calc(134px + var(--t)); right: calc(92px + var(--r)); } #phrases { grid-template-columns: repeat(4, 1fr); width: min(520px, calc(100% - 28px)); } #phrases button { min-height: 44px; } }

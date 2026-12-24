@@ -38,6 +38,19 @@ export default {
     over_: 'Shift finished', earned: 'You earned {n} coins', best: 'You earned {n} coins, your best shift yet', again: 'Work again', leave: 'Leave the shop',
     sum: ({ served, lost, perfect }) => `${served} served, ${lost} left waiting, ${S(perfect, 'perfect glass', 'perfect glasses')}`
   },
+  friend: {
+    open: 'Friends', title: 'Play with friends', you: 'Your name', another: 'Another name', make: 'Make a room', or: 'Or join with a code', code: 'Room code', join: 'Join', close: 'Close', codeIs: 'Room code', share: 'Send invite', leave: 'Leave the room', remove: 'Remove', chat: 'Chat', chatLabel: 'Messages',
+    care: 'Only share the code with people you know. Phones in a room connect directly, so their internet addresses can be visible to each other.',
+    name: '{colour} {animal}', invite: 'Join me in KeralaVerse. The room code is {code}', count: '{n} of {all} players', shut: 'Close to new people', unshut: 'Open to new people', mute: 'Turn messages off', unmute: 'Turn messages on',
+    came: '{name} joined', went: '{name} left', said: '{name}: {words}', wait: 'Wait a second before the next message',
+    colours: ['Red', 'Blue', 'Green', 'Yellow', 'White', 'Golden', 'Silver', 'Little'], animals: ['Elephant', 'Peacock', 'Tiger', 'Parrot', 'Squirrel', 'Kingfisher', 'Dolphin', 'Hornbill', 'Butterfly', 'Tortoise'],
+    phrases: { hi: 'Hi!', come: 'Come here', follow: 'Follow me', wait: 'Wait for me', drive: "Let's drive", tea: "Let's have tea", pond: 'Meet at the pond', great: 'Well done!', thanks: 'Thank you', yes: 'Yes', no: 'No', bye: 'Bye!' },
+    notes: {
+      making: 'Making a room', joining: 'Looking for the room', ready: 'Your room is ready. Share the code, then press Play. The room closes if you leave the game.', joined: 'You are in. Press Play to meet your friends.', short: 'The code has 6 letters and numbers', copied: 'Invite link copied', noCopy: 'Could not copy. Tell your friends the code instead.', left: 'You left the room',
+      nobody: 'No room has that code. Check it, and make sure your friend still has the game open.', network: 'Could not connect. Check your internet connection and try again.', slow: 'This is taking too long. One of the networks may be blocking the connection. Try another Wi-Fi or mobile data.', browser: 'This browser cannot play with friends. Try an up-to-date Chrome or Safari.',
+      gone: 'The connection to the room was lost, or the room was closed', full: 'The room is full', shut: 'The room is closed to new people', version: 'You have different versions of the game. Reload the page on both phones.', removed: 'You were removed from the room'
+    }
+  },
   menu: { chaya: 'chaya', black: 'black tea', snack: 'pazhampori' },
   places: { 'Chaya kada': 'Chaya kada', 'Bus stop': 'Bus stop', 'Paddy fields': 'Paddy fields', 'Vegetable shop': 'Vegetable shop', 'Textile shop': 'Textile shop', Pond: 'Pond' },
   stops: { chaya: 'the chaya kada', bus: 'the bus stop', vegetable: 'the vegetable shop', textile: 'the textile shop', north: 'the north houses', pond: 'the pond', school: 'the school', paddy: 'the paddy fields', south: 'the south lane', east: 'the east houses' },

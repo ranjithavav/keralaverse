@@ -26,7 +26,7 @@ export class Buses {
       build(root, parts); root.add(bake(parts)); scene.add(root);
       const boxes = [-4.6, -1.6, 1.6, 4.6].map(along => ({ along, min: new T.Vector3(), max: new T.Vector3(), camera: false }));
       solids.push(...boxes);
-      return { root, boxes, s: 45 + i * LOOP / 2, speed: SPEED, halt: 0, last: -1, shift: 0, stuck: 0, dodge: 0, honk: 0 };
+      return { root, boxes, s: 45 + i * LOOP / 2, speed: SPEED, halt: 0, last: -1, shift: 0, stuck: 0, dodge: 0, pull: 0, honk: 0 };
     });
     this.update(0, [], () => {});
   }
@@ -54,12 +54,17 @@ export class Buses {
       }
       b.stuck = stop && b.halt <= 0 && b.speed < 1.1 ? b.stuck + dt : 0;
       if (b.stuck > 1.5 && (b.honk -= dt) <= 0) { b.honk = 5; horn(at.x, at.z); }
-      b.s = (b.s + b.speed * dt) % LOOP;
+      const pull = b.pull * Math.min(1, dt * 1.5); b.pull -= pull;
+      b.s = (b.s + b.speed * dt + pull + LOOP) % LOOP;
       const p = onLoop(b.s), gx = Math.sin(p.heading), gz = Math.cos(p.heading), x = p.x + gz * b.shift, z = p.z - gx * b.shift;
       b.x = x; b.z = z;
       b.root.position.set(x, 0, z); b.root.rotation.y = p.heading;
       for (const q of b.boxes) { q.min.set(x + gx * q.along - 2.15, 0, z + gz * q.along - 2.15); q.max.set(x + gx * q.along + 2.15, 5.3, z + gz * q.along + 2.15); }
     }
+  }
+  // Moves towards where the room's host sees the buses, a little at a time when they are close.
+  follow(places) {
+    this.all.forEach((b, i) => { const d = ((places[i] - b.s) % LOOP + LOOP * 1.5) % LOOP - LOOP / 2; if (Math.abs(d) > 25) { b.s = (b.s + d + LOOP) % LOOP; b.pull = 0; } else b.pull = d; });
   }
   // Moves someone a bus has touched to the closest free side.
   nudge(body) {
