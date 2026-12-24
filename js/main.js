@@ -2,8 +2,10 @@ import * as T from 'three';
 import { Input } from './engine/input.js';
 import { Walker, clearPath } from './engine/physics.js';
 import * as sound from './engine/sound.js';
-import { AutoJob } from './game/autojob.js';
+import { AutoJob, PEOPLE } from './game/autojob.js';
 import { MiniMap } from './game/map.js';
+import { TeaShop } from './game/teashop.js';
+import { TeaShopView } from './game/teashop-view.js';
 import { Auto } from './player/auto.js';
 import { Character } from './player/character.js';
 import { load, save } from './storage.js';
@@ -62,6 +64,43 @@ function start() {
     }
   });
 
+  let working = false;
+  const shop = new TeaShop(PEOPLE.map(([name]) => name), (type, e) => {
+    if (type === 'ready' || type === 'fried') sound.ready();
+    else if (type === 'poured') { (e.good ? sound.good : sound.tap)(); kada.hint(e.good ? 'Perfect glass' : e.early ? 'A bit weak. Hold longer next time' : 'Very full. Let go sooner next time'); }
+    else if (type === 'spilled') { sound.sad(); kada.hint('Spilled. Let go in the green'); }
+    else if (type === 'given') sound.tap();
+    else if (type === 'left') { sound.sad(); kada.hint(`${e.name} got tired of waiting`); }
+    else if (type === 'served') {
+      data.coins += e.total; showCoins(); sound.coins(); keep();
+      kada.hint(`${e.name} paid ${e.total} coins${e.tip ? `, ${e.tip} of it a tip` : ''}`);
+    } else if (type === 'closed') endShift(e);
+  });
+  const kada = new TeaShopView(scene, shop, PEOPLE, sound);
+  function startShift() {
+    working = true; input.enabled = false; input.reset(); input.usedJump(); speed = 0;
+    $('summary').hidden = true; $('act').hidden = $('job').hidden = true; $('toast').classList.remove('on');
+    shop.start(); kada.start(data.shifts === 0);
+  }
+  function endShift({ served, lost, earned, perfect }) {
+    const best = earned > data.bestShift;
+    data.shifts++; data.bestShift = Math.max(earned, data.bestShift); keep();
+    kada.stop();
+    $('sum-coins').textContent = `You earned ${earned} coins${best && data.shifts > 1 ? ', your best shift yet' : ''}`;
+    $('sum-more').textContent = `${served} served, ${lost} left waiting, ${perfect} perfect ${perfect === 1 ? 'glass' : 'glasses'}`;
+    $('summary').hidden = false;
+  }
+  function leaveShop() {
+    working = false; document.body.classList.remove('working'); input.enabled = true; input.actions.clear(); $('summary').hidden = true;
+    camera.near = .2; camera.updateProjectionMatrix(); shown = 3;
+  }
+  $('quit').addEventListener('click', () => shop.close());
+  $('again').addEventListener('click', startShift);
+  $('done').addEventListener('click', leaveShop);
+
+  const shopGap = () => Math.hypot(body.x + 6.4, body.z + 4);
+  // A waiting passenger comes first, so the shop is closed to you during a trip.
+  const nearShop = () => !driving && body.grounded && job.state !== 'ride' && shopGap() < 4.2 && !(nearAuto() && Math.hypot(body.x - auto.x, body.z - auto.z) < shopGap());
   const nearAuto = () => !driving && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
   function use() {
     if (driving) {
@@ -73,7 +112,8 @@ function start() {
       Object.assign(body, spot, { vy: 0, grounded: true });
       viewY = body.y; heading = auto.heading; speed = 0;
       scene.add(hero.root); hero.root.scale.setScalar(1);
-    } else if (nearAuto()) {
+    } else if (nearShop()) return startShift();
+    else if (nearAuto()) {
       driving = true; auto.unpark(); job.start();
       auto.shell.add(hero.root);
       hero.root.scale.setScalar(.8); hero.root.position.set(0, .72, .5); hero.root.rotation.y = 0;
@@ -87,8 +127,8 @@ function start() {
   function hud() {
     const at = driving ? auto : { x: body.x, z: body.z, heading }, on = job.state !== 'off';
     map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop);
-    $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : nearAuto());
-    $('act').textContent = driving ? 'Get out' : 'Drive';
+    $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : nearShop() || nearAuto());
+    $('act').textContent = driving ? 'Get out' : nearShop() ? 'Make tea' : 'Drive';
     $('job').hidden = !on;
     if (driving) $('speed').firstElementChild.textContent = Math.round(Math.abs(auto.speed) * 2.5);
     if (!on) return;
@@ -132,6 +172,14 @@ function start() {
   }
 
   function update(dt, time) {
+    if (working) {
+      shop.update(dt);
+      kada.aim(camera);
+      if (shop.open) kada.draw(dt, camera);
+      hero.root.visible = false;
+      sun.target.position.set(-8, 0, -4); sun.position.set(16, 38, 16);
+      return;
+    }
     const look = input.look(), d = input.direction(), amount = playing ? Math.min(1, Math.hypot(d.x, d.y)) : 0;
     if (look.active) lookedAt = time;
     yaw -= look.x; pitch = T.MathUtils.clamp(pitch + look.y, -.15, 1.25);
@@ -206,7 +254,7 @@ function start() {
     document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
 try { start(); } catch (e) { console.error(e); fail('The game could not start. Reload the page to try again.'); }

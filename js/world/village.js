@@ -110,14 +110,19 @@ function shop(scene, p, x, z, rot, wall, title, bg, stock) {
   solid(box(g, -1.4, 1, 1.3, 4.6, 1.4, 1.1, 0x8a5230));
   box(g, -1.4, 1.76, 1.3, 4.8, .14, 1.3, 0xb57b46);
   stock(g);
-  solid(box(g, 2.4, .85, 4.7, 3.6, .14, .8, 0xb57b46), 'post');
-  for (const k of [1, 3.8]) box(g, k, .4, 4.7, .16, .8, .7, C.wood);
+  // The chaya kada keeps its front clear for customers, so its bench stands at the side.
+  const [bx, bz] = stock === teaStock ? [-6.6, 2.5] : [2.4, 4.7];
+  solid(box(g, bx, .85, bz, 3.6, .14, .8, 0xb57b46), 'post');
+  for (const k of [-1.4, 1.4]) box(g, bx + k, .4, bz, .16, .8, .7, C.wood);
 }
 const teaStock = g => {
+  // Second counter with a snack case, for the customers further along.
+  solid(box(g, 2.3, .85, 1.3, 2.8, 1.1, 1.1, 0x8a5230)); box(g, 2.3, 1.46, 1.3, 2.9, .12, 1.3, 0xb57b46);
+  for (let i = 0; i < 10; i++) box(g, 1.4 + (i % 5) * .42, 1.6 + Math.floor(i / 5) * .16, 1.3, .32, .14, .5, 0xe39a2b);
   cyl(g, -3, 2.45, 1.2, .42, 1.25, 0xd99a2b, .36); cyl(g, -3, 3.2, 1.2, .36, .3, 0xd99a2b, .12);
   [[-2.1, 0xe9a13b], [-1.4, 0xc8402a], [-.7, 0xe8d28a]].forEach(([k, c]) => { cyl(g, k, 2.12, 1.1, .26, .55, c); cyl(g, k, 2.46, 1.1, .24, .14, 0xb42e22); });
   for (let i = 0; i < 4; i++) cyl(g, -.1 + (i % 2) * .32, 1.98, 1.15 + (i > 1 ? .32 : 0), .1, .28, 0xb8733d, .13);
-  for (const b of [-3.2, 3.1]) for (let i = 0; i < 14; i++) { const a = i * 1.3; box(g, b + Math.cos(a) * .2, 4 - i * .075, 2.75 + Math.sin(a) * .2, .12, .32, .12, 0xf2c62e).rotation.z = Math.cos(a) * .6; }
+  for (const b of [-3.5, 3.55]) for (let i = 0; i < 14; i++) { const a = i * 1.3; box(g, b + Math.cos(a) * .2, 4 - i * .075, 2.75 + Math.sin(a) * .2, .12, .32, .12, 0xf2c62e).rotation.z = Math.cos(a) * .6; }
   for (let j = 0; j < 2; j++) { box(g, -.4, 2.6 + j, -2.05, 5.6, .1, .5, C.wood); for (let i = 0; i < 8; i++) cyl(g, -2.8 + i * .68, 2.88 + j, -2.05, .16, .45, [0xc8402a, 0xe0a526, 0x3c9a45, 0xf1e3c2][(i + j) % 4]); }
 };
 const vegStock = g => {
@@ -225,7 +230,7 @@ export function buildVillage(scene, phone) {
   }
 
   const people = [
-    [{ shirt: 0xe8e2cf, mundu: true, skin: 0x8f5a38 }, -7, .3, -5.6, -1.2], [{ shirt: 0x9b2f5c, sari: 0x2c8c74 }, 6.9, .3, -12.6, -1.3],
+    [{ shirt: 0xe8e2cf, mundu: true, skin: 0x8f5a38 }, -7.4, 0, -10, 1.2], [{ shirt: 0x9b2f5c, sari: 0x2c8c74 }, 6.9, .3, -12.6, -1.3],
     [{ shirt: 0x2d8a74, sari: 0xf8efd8, skin: 0xd19a6b }, 7.4, .3, -54, 1.2], [{ shirt: 0x3a8f5a, mundu: true, skin: 0x8f5a38 }, -11.6, .3, -50.6, PI / 2]
   ];
   for (const [look, x, y, z, rot] of people) {

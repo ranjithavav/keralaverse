@@ -6,7 +6,7 @@ import { STOPS, route } from '../world/roads.js';
 // Tuned for about 50 coins a minute. Change the numbers here to rebalance the job.
 export const FARE = { base: 8, perMetre: .08, tip: 6, late: .5 };
 const TIME = { base: 12, metresPerSecond: 7 }, NEAR = 5.5, SLOW = 1.2, ARROWS = 12;
-const PEOPLE = [
+export const PEOPLE = [
   ['Anu', { shirt: 0x2d8a74, sari: 0xf8efd8, skin: 0xd19a6b }], ['Joseph', { shirt: 0xf3efe2, mundu: true, skin: 0x8f5a38 }], ['Fathima', { shirt: 0x6d4aa0, sari: 0x8d6cc0 }],
   ['Biju', { shirt: 0x2f7fb8, skin: 0x8f5a38 }], ['Meera', { shirt: 0xb32d4e, sari: 0x2c5f9e }], ['Rahul', { shirt: 0x3a8f5a, skin: 0xd19a6b }],
   ['Lakshmi', { shirt: 0xe0752a, sari: 0xf0d27a, skin: 0x8f5a38 }], ['Hari', { shirt: 0xc8402a, mundu: true }]

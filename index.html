@@ -24,15 +24,39 @@
   <div id="keys" class="panel">WASD to walk, Shift to run, Space to jump, drag to look</div>
   <div id="stick"><i></i></div>
   <div id="speed" class="panel" hidden><b>0</b> km/h</div>
+  <div id="orders" hidden></div>
+  <div id="kada" hidden>
+    <div id="shift" class="panel"><span id="clock"></span><span id="served"></span><b id="earned"></b></div>
+    <button id="quit">Stop</button>
+    <div id="advice" class="panel" role="status"></div>
+    <div id="bench">
+      <div id="tray" aria-label="Tray"></div>
+      <div id="stations">
+        <button id="boil"><b>Boil</b></button>
+        <button id="chaya"><b>Chaya</b></button>
+        <button id="black"><b>Black tea</b></button>
+        <button id="snack"><b>Fry snacks</b></button>
+      </div>
+      <p id="shop-keys">1 to 4 for tea and snacks (hold 2 or 3 to pour), A, S or D to serve</p>
+    </div>
+  </div>
   <button id="act" hidden>Drive</button>
   <button id="horn" hidden>Horn</button>
   <button id="jump">Jump</button>
 </div>
 
+<section id="summary" hidden aria-labelledby="sum-title">
+  <h2 id="sum-title">Shift finished</h2>
+  <p id="sum-coins"></p>
+  <p id="sum-more"></p>
+  <button id="again">Work again</button>
+  <button id="done">Leave the shop</button>
+</section>
+
 <main id="start">
   <h1>KeralaVerse</h1>
   <p lang="ml">കേരളവേഴ്സ്</p>
-  <p id="message">Walk around Payyur, or get in the yellow auto and take passengers where they want to go.</p>
+  <p id="message">Walk around Payyur, or drive the yellow auto, or serve tea at the chaya kada.</p>
   <button id="play" disabled>Loading</button>
 </main>
 <script type="module" src="js/main.js"></script>

@@ -13,3 +13,7 @@ const play = notes => { if (ctx?.state === 'running') for (const n of notes) ton
 export const horn = () => play([[392, 0, .16, 'square', .05], [494, 0, .16, 'square', .04], [392, .2, .26, 'square', .05], [494, .2, .26, 'square', .04]]);
 export const board = () => play([[523, 0, .12, 'sine', .12], [659, .1, .16, 'sine', .12]]);
 export const coins = () => play([[784, 0, .1, 'sine', .13], [988, .09, .1, 'sine', .13], [1319, .18, .3, 'sine', .13]]);
+export const tap = () => play([[440, 0, .07, 'triangle', .1]]);
+export const ready = () => play([[1047, 0, .09, 'sine', .1], [1047, .13, .16, 'sine', .1]]);
+export const good = () => play([[659, 0, .08, 'sine', .11], [880, .07, .16, 'sine', .11]]);
+export const sad = () => play([[330, 0, .16, 'triangle', .11], [247, .15, .26, 'triangle', .11]]);

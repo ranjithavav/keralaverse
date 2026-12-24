@@ -4,7 +4,7 @@ A 3D game set in a Kerala village that runs in the browser. Players drive an aut
 
 This plan adapts the *KeralaVerse Game Development Blueprint*, which was written for the Roblox platform, to HTML and JavaScript.
 
-**Status:** phases 1 and 2 are built. You can walk around the village and work as an auto driver, on a phone or a computer.
+**Status:** phases 1 to 3 are built. You can walk around the village, work as an auto driver and run the chaya kada, on a phone or a computer.
 
 > The screenshots below are concept images. They show where the game is heading, including parts that are not built yet.
 
@@ -71,12 +71,12 @@ One small, polished village, and nothing outside it.
 
 The blueprint lists job rewards but no job lengths or prices, and it locks basic jobs until level 5. These starting values fix both. They are guesses to adjust after playtesting.
 
-Every job pays about 50 coins a minute, so players choose the one they enjoy. The auto job measured 47 coins a minute in an automated test.
+Every job pays about 50 coins a minute, so players choose the one they enjoy. In automated tests, the auto job paid 47 coins a minute and the chaya kada 47 to 60 for an average player.
 
 | Job | Time | Pays | Opens at |
 |---|---|---|---|
 | Auto driver | About 30 seconds a trip | 13 to 27 by distance, half if late | Level 1 |
-| Chaya kada | 3 min | 150 | Level 1 |
+| Chaya kada | 3 min a shift | About 140 to 180, less if customers leave | Level 1 |
 | Farming (later) | 3 min | 150 | Level 3 |
 | Bus driver (later) | 5 min | 250 | Level 8 |
 
@@ -125,6 +125,7 @@ js/game/              Jobs, missions, coins, levels, villagers
 js/net/               Rooms and player syncing
 js/storage.js         Save and load (export comes later)
 js/game/autojob.js    Auto job, with its fares and times at the top
+js/game/teashop.js    Chaya kada rules, with its prices and times at the top
 data/missions.json
 data/lang/en.json     English text
 data/lang/ml.json     Malayalam text
@@ -141,7 +142,7 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 |---|---|---|
 | 1. Walk in the village (built) | Road, houses, palms, paddy fields, character, camera, keyboard and touch controls | You can explore the village on a computer and a phone |
 | 2. Auto driver (built) | Driving, passengers, route, timer, coins, saving | You can finish trips, and your coins survive a reload |
-| 3. Chaya kada | Orders, making tea, serving, customer patience | You can run a full shift |
+| 3. Chaya kada (built) | Orders, making tea, serving, customer patience | You can run a full shift |
 | 4. Living village | Villagers, missions, levels, buses, weather, day and night, sound | All 10 missions can be finished |
 | 5. Home, avatar and language | Home screen, avatar choices, Malayalam | The whole game can be played in either language |
 | 6. Friends | Room codes, other players, names, chat | Two people on different networks can play together |
