@@ -5,7 +5,7 @@ export default {
     intro: 'Meet the people of Payyur, help them with missions, drive the auto, serve tea and make an Onam pookalam.',
     play: 'Play', character: 'Your character', language: 'Language', menu: 'Menu', map: 'Map', game: 'KeralaVerse game',
     progress: 'Level {level}, {coins} coins, {done} of {all} missions done',
-    soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exitFull: 'Exit full screen', exit: 'Exit game', bye: 'See you soon!', saved: 'Your coins and missions are saved. You can close this page now.', again: 'Play again',
+    soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exitFull: 'Exit full screen', exit: 'Exit game', bye: 'See you soon!', exitAsk: 'Exit and start over?', exitNote: 'Your coins, level and missions will be cleared. This cannot be undone.', exitYes: 'Exit and reset', exitNo: 'Go back', wasReset: 'The game has been reset. You can close this page now.', again: 'Play again',
     coins: 'coins', level: 'Level', missions: 'Missions', levelLabel: 'Level and missions', kmh: 'km/h', jump: 'Jump', horn: 'Horn', metres: '{n} m', of: '{have} of {need}', seconds: '{n} s', nCoins: '{n} coins',
     keysWalk: 'WASD to walk, Shift to run, Space to jump, E to talk or drive, drag to look', keysDrive: 'WASD to drive, Space to brake, H for horn, E to get out',
     talk: 'Talk', drive: 'Drive', tea: 'Make tea', out: 'Get out',

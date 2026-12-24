@@ -210,7 +210,7 @@ button:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
 @media (max-height: 420px) { #foods { grid-template-columns: repeat(3, 1fr); } }
 /* After leaving the game */
 #bye { position: fixed; inset: 0; background: var(--green); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; } #bye[hidden] { display: none; }
-#bye h2 { font-size: 30px; line-height: 1.35; } #bye p { margin: 10px 0 24px; max-width: 420px; line-height: 1.6; } #bye button { min-height: 52px; padding: 0 30px; border-radius: 10px; background: #ffd15c; color: #1d2b24; font-size: 18px; }
+#bye h2 { font-size: 30px; line-height: 1.35; } #bye p { margin: 10px 0 24px; max-width: 420px; line-height: 1.6; } #bye button { min-height: 52px; padding: 0 30px; border-radius: 10px; background: #ffd15c; color: #1d2b24; font-size: 18px; } #bye button[hidden] { display: none; } #bye #bye-no { margin-top: 12px; background: none; border: 2px solid #ffffff80; color: #fff; }
 /* Small phones: returning players see their progress instead of the introduction, and buttons are narrower. */
 @media (orientation: portrait) and (max-height: 640px) { #start:has(#progress:not([hidden])) #message { display: none; } #start #progress { margin: 6px 0 10px; font-size: 14px; } #start .row { gap: 8px; } #start .row button { padding: 0 12px; } #start .small { margin-top: 10px; padding-top: 10px; } }
 @media (max-height: 420px) { #start .small button { padding: 0 10px; font-size: 13px; } #start .row { gap: 8px; } }

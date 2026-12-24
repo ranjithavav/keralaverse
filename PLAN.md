@@ -148,7 +148,7 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 | 5. Home, avatar and language (built) | Home screen, avatar choices, Malayalam | The whole game can be played in either language |
 | 6. Friends (built) | Room codes, other players, picked or typed names, ready-made messages | Two people on different networks can play together (still to be tried on two real phones) |
 | 7. Onam (built) | Pookalam contest, open all year, against the computer or friends | Two teams can finish a contest |
-| Extras (built) | House insides with a fridge, recorded Malayalam voices, exit button | Every house can be entered and left; a fluent speaker still needs to check the voices |
+| Extras (built) | House insides with a fridge, recorded Malayalam voices, exit button that resets the game | Every house can be entered and left; a fluent speaker still needs to check the voices |
 | 8. More to do | Farming, houses to buy and decorate, then a second region | Decided after people have played phases 1 to 7 |
 
 The first release is phases 1 to 5. Phases 1 and 2 matter most: if walking and driving feel good, the rest is worth building.

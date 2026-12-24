@@ -16,7 +16,7 @@ import { MODES, cleanCode } from './net/room.js';
 import { Auto } from './player/auto.js';
 import { Character } from './player/character.js';
 import { CHOICES, COLOR, SKIN, surprise, tidy, wear } from './player/look.js';
-import { load, save } from './storage.js';
+import { load, save, startOver } from './storage.js';
 import { Sky } from './world/sky.js';
 import { Buses } from './world/traffic.js';
 import { FOODS, Home, ROOM, doorOf } from './world/home.js';
@@ -63,7 +63,9 @@ function start() {
   let toastTimer, away = null; // away: the time and weather to come back to after the menu.
   function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 3200); }
 
+  let gone = false; // The player has left, so nothing may be saved any more.
   function keep() {
+    if (gone) return;
     data.places = [...found].map(p => p.name); data.hour = (away ?? sky).hour;
     if (!save(data) && !saveWarned) { saveWarned = true; toast(t('ui.noSave')); }
   }
@@ -520,17 +522,25 @@ function start() {
     else if (sky.sun.castShadow) sky.sun.castShadow = false;
   }
 
-  // Leaving the game. Most browsers do not let a page close its own tab, so a goodbye screen covers everything,
-  // and nothing runs behind it.
-  let gone = false;
-  $('exit').addEventListener('click', () => {
-    hush(); keep(); if (friends.room.status !== 'off') $('f-leave').click();
-    $('bye-note').textContent = t(save(data) ? 'ui.saved' : 'ui.noSave');
-    gone = true; $('start').hidden = true; $('bye').hidden = false; sound.mute(true); $('bye-back').focus({ preventScroll: true });
+  // Leaving the game starts it over, so it asks first. Most browsers do not let a page close its own tab,
+  // so a goodbye screen covers everything, and nothing runs behind it.
+  const byeScreen = left => {
+    $('bye-title').textContent = t(left ? 'ui.bye' : 'ui.exitAsk'); $('bye-note').textContent = t(left ? 'ui.wasReset' : 'ui.exitNote');
+    $('bye-yes').hidden = $('bye-no').hidden = left; $('bye-back').hidden = !left;
+    $('start').hidden = true; $('bye').hidden = false; $(left ? 'bye-back' : 'bye-no').focus({ preventScroll: true });
+  };
+  const stay = () => { $('bye').hidden = true; $('start').hidden = false; $('exit').focus({ preventScroll: true }); };
+  $('exit').addEventListener('click', () => byeScreen(false));
+  $('bye-no').addEventListener('click', stay);
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !gone && !$('bye').hidden) stay(); });
+  $('bye-yes').addEventListener('click', () => {
+    hush(); if (friends.room.status !== 'off') $('f-leave').click();
+    gone = true; startOver(data); sound.mute(true); byeScreen(true);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     close();
   });
-  $('bye-back').addEventListener('click', () => { gone = false; $('bye').hidden = true; sound.mute(!data.sound); closeMenu(); });
+  // Loading the page again gives a completely new game.
+  $('bye-back').addEventListener('click', () => location.reload());
 
   let last = 0;
   renderer.setAnimationLoop(ms => {

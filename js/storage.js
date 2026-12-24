@@ -12,6 +12,8 @@ export function load() {
   // Saves from before levels existed count the coins already earned.
   return { version: 1, xp: whole(d.xp, Math.max(0, coins - 200)), done: Array.isArray(d.done) ? d.done : [], active: d.active ?? null, sound: d.sound !== false, lang: LANGS.includes(d.lang) ? d.lang : firstLang(), look: tidy(d.look), friend: d.friend ? cleanName(d.friend) : randomName(), hour: d.hour >= 0 && d.hour < 24 ? d.hour : 9, coins, trips: whole(d.trips, 0), shifts: whole(d.shifts, 0), bestShift: whole(d.bestShift, 0), onam: whole(d.onam, 0), places: Array.isArray(d.places) ? d.places.filter(p => typeof p === 'string') : [] };
 }
+// Starting over keeps only the settings: language, sound, character and name.
+export const startOver = ({ sound, lang, look, friend }) => save({ version: 1, sound, lang, look, friend });
 export function save(data) {
   try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch { return false; }
 }
