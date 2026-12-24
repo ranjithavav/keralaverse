@@ -39,7 +39,7 @@ export class Missions {
     data.done = data.done.filter(id => byId[id]);
     const a = data.active;
     // A timed mission cannot be picked up again after closing the game.
-    if (!a || !byId[a.id] || byId[a.id].seconds || data.done.includes(a.id) || !Array.isArray(a.got) || !Number.isSafeInteger(a.count)) data.active = null;
+    if (!a || !Object.hasOwn(byId, a.id) || byId[a.id].seconds || data.done.includes(a.id) || !Array.isArray(a.got) || !Number.isSafeInteger(a.count)) data.active = null;
   }
   get active() { return this.data.active; }
   get mission() { return this.active && byId[this.active.id]; }
