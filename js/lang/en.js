@@ -8,13 +8,13 @@ export default {
     soundOn: 'Sound on', soundOff: 'Sound off', full: 'Full screen', exitFull: 'Exit full screen', exit: 'Exit game', bye: 'See you soon!', exitAsk: 'Exit and start over?', exitNote: 'Your coins, level and missions will be cleared. This cannot be undone.', exitYes: 'Exit and reset', exitNo: 'Go back', wasReset: 'The game has been reset. You can close this page now.', again: 'Play again',
     coins: 'coins', level: 'Level', missions: 'Missions', levelLabel: 'Level and missions', kmh: 'km/h', jump: 'Jump', horn: 'Horn', metres: '{n} m', of: '{have} of {need}', seconds: '{n} s', nCoins: '{n} coins',
     keysWalk: 'WASD to walk, Shift to run, Space to jump, E to talk or drive, drag to look', keysDrive: 'WASD to drive, Space to brake, H for horn, E to get out',
-    talk: 'Talk', drive: 'Drive', tea: 'Make tea', out: 'Get out',
+    sit: 'Sit', stand: 'Stand up', talk: 'Talk', drive: 'Drive', tea: 'Make tea', out: 'Get out',
     noSave: 'This browser is blocking saves, so progress will be lost', levelUp: 'Level {level}. You get a bonus of {bonus} coins',
     stopMenu: 'Stop before you open the menu', stopMissions: 'Stop before you open the missions', stopOut: 'Stop before you get out', noRoom: 'There is no room to get out here', back: 'Back on the road',
     welcome: 'Welcome to Alappuzha! Race a boat or go fishing',
     found: 'Found: {place} ({n} of {all} places)', foundAll: 'You found every place in Payyur',
     install: 'Install app', installHow: 'Tap Share, then Add to Home Screen',
-    inAnakotta: 'Welcome to Guruvayoor Anakotta! Feed and bathe the elephants', inChavakkad: 'Welcome to Chavakkad Beach! Go for a swim', inPooram: 'Welcome to Thrissur Pooram! Join the umbrella contest', swim: 'You are swimming. Move to the edge to climb out',
+    inAnakotta: 'Welcome to Guruvayoor Anakotta! Feed and bathe the elephants', inChavakkad: 'Welcome to Chavakkad Beach! Go for a swim', inPooram: 'Welcome to Thrissur Pooram! Join the umbrella contest', inZoo: 'Welcome to Puthur Zoological Park! See the animals', inFalls: 'Welcome to Athirappilly Waterfalls! Swim in the pool or bathe under the falls', swim: 'You are swimming. Move to the edge to climb out',
     no3d: 'This browser cannot show 3D graphics. Try an up-to-date Chrome, Edge, Firefox or Safari.', graphics: 'The graphics stopped. Reload the page to continue.', crash: 'The game could not start. Reload the page to try again.',
     clock: ({ h, m, wet, night }) => `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}, ${wet ? 'rain' : night ? 'night' : 'clear'}`
   },
@@ -91,16 +91,16 @@ export default {
   },
   menu: { chaya: 'chaya', black: 'black tea', snack: 'pazhampori' },
   places: { 'Chaya kada': 'Chaya kada', 'Bus stop': 'Bus stop', 'Paddy fields': 'Paddy fields', 'Vegetable shop': 'Vegetable shop', 'Textile shop': 'Textile shop', Pond: 'Pond' },
-  stops: { chaya: 'the chaya kada', bus: 'the bus stop', vegetable: 'the vegetable shop', textile: 'the textile shop', north: 'the north houses', pond: 'the pond', school: 'the school', paddy: 'the paddy fields', south: 'the south lane', east: 'the east houses', shops: 'the Greenstar shops', kaders: 'Kaders Mall', shoba: 'Shoba Mall', hilight: 'Hi Light Mall', alappuzha: 'Alappuzha', anakotta: 'Anakotta', chavakkad: 'Chavakkad Beach', pooram: 'Thrissur Pooram' },
+  stops: { chaya: 'the chaya kada', bus: 'the bus stop', vegetable: 'the vegetable shop', textile: 'the textile shop', north: 'the north houses', pond: 'the pond', school: 'the school', paddy: 'the paddy fields', south: 'the south lane', east: 'the east houses', shops: 'the Greenstar shops', kaders: 'Kaders Mall', shoba: 'Shoba Mall', hilight: 'Hi Light Mall', alappuzha: 'Alappuzha', anakotta: 'Anakotta', chavakkad: 'Chavakkad Beach', pooram: 'Thrissur Pooram', zoo: 'Puthur zoo', falls: 'Athirappilly falls' },
   names: {
-    raman: 'Raman', suresh: 'Suresh', gopi: 'Gopi', unni: 'Unni', kuttan: 'Kuttan', leela: 'Leela', sarasu: 'Sarasu', ammini: 'Ammini', vasu: 'Vasu', paru: 'Paru', thoma: 'Thoma', mariamma: 'Mariamma', appu: 'Appu', chandran: 'Chandran', krishnan: 'Krishnan', devaki: 'Devaki',
+    raman: 'Raman', suresh: 'Suresh', gopi: 'Gopi', unni: 'Unni', kuttan: 'Kuttan', leela: 'Leela', sarasu: 'Sarasu', ammini: 'Ammini', vasu: 'Vasu', paru: 'Paru', thoma: 'Thoma', mariamma: 'Mariamma', appu: 'Appu', chandran: 'Chandran', krishnan: 'Krishnan', devaki: 'Devaki', bindu: 'Bindu',
     Anu: 'Anu', Joseph: 'Joseph', Fathima: 'Fathima', Biju: 'Biju', Meera: 'Meera', Rahul: 'Rahul', Lakshmi: 'Lakshmi', Hari: 'Hari'
   },
   chat: {
     raman: 'I have sold tea on this road for thirty years.', suresh: 'The bus goes round the village all day. Mind the road.', gopi: 'So many letters, and only two legs.', unni: 'Can you jump over the wall? I tried. You cannot.', kuttan: 'Good rain means good rice.',
     leela: 'Every child in Payyur comes to this school.', sarasu: 'Fresh tomatoes today, picked this morning.', ammini: 'Everyone wants new clothes before Onam.', vasu: 'Sit by the pond a while. It is good for you.', paru: 'I am eighty, and I still sweep my own yard.',
     thoma: 'When the boat songs start, my hands begin to row.', mariamma: 'The karimeen here is the best in Kerala.',
-    appu: 'I can swim faster than a fish. Almost.', chandran: 'The sea gives us everything. We only have to wake up early.', krishnan: 'An elephant never forgets a friend.', devaki: 'My heart beats with the drums every Pooram.'
+    appu: 'I can swim faster than a fish. Almost.', chandran: 'The sea gives us everything. We only have to wake up early.', krishnan: 'An elephant never forgets a friend.', devaki: 'My heart beats with the drums every Pooram.', bindu: 'The animals know my voice. The tiger knows my lunch time.'
   },
   story: {
     rush: { title: 'Morning rush', goal: 'Serve 5 customers at the chaya kada', ask: 'My hands are tired today. Could you serve 5 customers for me?', wait: 'The customers are waiting at the counter.', thanks: 'They all went away smiling. Thank you.' },
@@ -118,8 +118,19 @@ export default {
     coconuts: { title: 'Floating coconuts', goal: 'Swim and collect 5 coconuts', ask: 'My 5 coconuts fell in the water and floated away. Can you swim out and get them?', wait: 'Just walk into the water and swim. They float near the piers.', thanks: 'You swim like a fish! Thank you.' },
     shells: { title: 'Sea shells', goal: 'Find 6 shells on the beach', ask: 'My daughter wants to make a necklace. Can you find 6 shells on the beach?', wait: 'Walk along the sand. The sea leaves shells everywhere.', thanks: 'So pretty! She will be very happy.' },
     feed: { title: 'Hungry elephants', goal: 'Feed the elephants 5 times at Anakotta', ask: 'The elephants are hungry. Can you take palm leaves and feed them 5 times?', wait: 'Take leaves from the green pile, then stand in front of an elephant.', thanks: 'Listen, they are thanking you too.' },
-    kudam: { title: 'Umbrella contest', goal: 'Win the umbrella contest at the Pooram', ask: 'Our side needs quick hands for the umbrella contest. Will you join and match 7 colours?', wait: 'Watch the other side, and raise the same colour.', thanks: 'What a show! Our side has never looked so good.' }
+    kudam: { title: 'Umbrella contest', goal: 'Win the umbrella contest at the Pooram', ask: 'Our side needs quick hands for the umbrella contest. Will you join and match 7 colours?', wait: 'Watch the other side, and raise the same colour.', thanks: 'What a show! Our side has never looked so good.' },
+    zoo: { title: 'A day at the zoo', goal: 'See all 10 animals at Puthur zoo', ask: 'Welcome to Puthur Zoological Park! Can you visit all our animals and tell me if they are well?', wait: 'Walk along the path and look into every pen. There are 10 of them.', thanks: 'All of them happy and healthy! Thank you, my friend.' }
   },
+  zoo: {
+    look: { deer: 'See the deer', peacock: 'See the peacock', monkey: 'See the monkeys', gaur: 'See the gaur', giraffe: 'See the giraffe', tiger: 'See the tiger', lion: 'See the lion', crocodile: 'See the crocodile', hippo: 'See the hippo', zebra: 'See the zebra' },
+    facts: { deer: 'Spotted deer: the white spots help it hide among sunlit leaves.', peacock: 'Peacock: the national bird of India. He opens his tail to impress the peahen.', monkey: 'Lion-tailed macaque: lives only in the forests of the Western Ghats.', gaur: 'Indian gaur: the largest wild cattle in the world.', giraffe: 'Giraffe: the tallest animal on land. Its tongue is about half a metre long.', tiger: 'Tiger: the national animal of India. No two tigers have the same stripes.', lion: 'Lion: its roar can be heard about 8 km away.', crocodile: 'Crocodile: it can rest with its mouth open to stay cool.', hippo: 'Hippo: it spends most of the day in water to keep its skin cool.', zebra: 'Zebra: every zebra has its own pattern of stripes.' }
+  },
+  hotel: {
+    in: 'Go inside hotel', sit: 'Sit and eat', title: 'Menu', pick: 'You have {n} coins. What would you like to eat?', close: 'Not now', done: 'That was a wonderful meal. Your tummy is full!',
+    dishes: { curd: 'Curd rice', meals: 'Rice meals (oonu)', fish: 'Rice and fish curry', biryani: 'Chicken biryani' }
+  },
+  falls: { bathe: 'Bathe in the falls', fresh: 'Ah, so cool and fresh!' },
+  temple: { in: 'Go inside temple', pray: 'Pray', bell: 'Ring the bell', light: 'Light a lamp', lit: 'All the lamps are lit. How beautiful!', done: 'You feel calm and happy. The priest gives you prasadam.' },
   home: {
     in: 'Go inside', out: 'Go outside', fridge: 'Open fridge', title: 'Fridge', choose: 'What would you like?', empty: 'You ate everything! It will be full again next time you visit.', close: 'Close the fridge',
     foods: { mango: 'Mango', banana: 'Banana', watermelon: 'Watermelon', laddu: 'Laddu', payasam: 'Payasam', sambharam: 'Sambharam (spiced buttermilk)' },

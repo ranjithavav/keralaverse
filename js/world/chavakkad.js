@@ -1,16 +1,22 @@
 // Chavakkad Beach: sand, the sea, fishing boats, nets and a tender coconut stall.
 import * as T from 'three';
-import { bake, box, cyl, group, solid } from '../engine/shapes.js';
+import { add, bake, box, cyl, group, solid } from '../engine/shapes.js';
+import { limb } from './elephant.js';
 import { COAST } from './bounds.js';
 
 const PI = Math.PI, WOOD = 0x6b3f25, SAND = 0xe9cf98, WET = 0xc9a970, SEA = 0x2f8fa8, THATCH = 0xb98f4e;
 export const BEACH = -34; // Where the sand begins.
 
+// A fishing boat: a curved hull with raised, pointed ends.
 function vanchi(p, x, z, turn, colour, trim) {
-  const g = group(p, x, .1, z, turn); g.rotation.z = .1;
-  solid(box(g, 0, .55, 0, 1.7, .9, 6.4, colour), 'post'); box(g, 0, 1.02, 0, 1.9, .14, 6.6, trim); box(g, 0, 1.06, 0, 1.3, .1, 5.8, WOOD);
-  for (const k of [-1, 1]) { box(g, 0, .85, k * 3.7, 1.2, .9, 1.3, colour).rotation.x = -k * .35; box(g, 0, 1.3, k * 4.4, .7, .7, .9, trim).rotation.x = -k * .6; }
-  for (const k of [-1.6, 0, 1.6]) box(g, 0, 1.15, k, 1.6, .1, .4, 0x9a6b42);
+  const g = group(p, x, .1, z, turn), N = 12, R = 6, pos = [], idx = []; g.rotation.z = .1;
+  const wide = k => .98 * Math.pow(1 - Math.pow(Math.abs(k), 2.6), .6) + .03, rim = k => 1 + Math.pow(Math.abs(k), 3) * .95, keel = k => Math.pow(Math.abs(k), 4) * 1.15;
+  for (const inside of [0, 1]) for (let i = 0; i <= N; i++) { const k = i / N * 2 - 1, w = Math.max(.01, wide(k) - inside * .1), low = Math.min(rim(k) - .04, keel(k) + inside * .3); for (let j = 0; j <= R; j++) { const a = j / R * PI; pos.push(-Math.cos(a) * w, rim(k) - Math.pow(Math.sin(a), .7) * (rim(k) - low), k * 4.7); } }
+  const at = (s, i, j) => s * (N + 1) * (R + 1) + i * (R + 1) + j; for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) for (const s of [0, 1]) { const q = [at(s, i, j), at(s, i + 1, j), at(s, i, j + 1), at(s, i, j + 1), at(s, i + 1, j), at(s, i + 1, j + 1)]; idx.push(...(s ? q : q.reverse())); }
+  for (const [s, c] of [[0, colour], [1, WOOD]]) { const h = new T.BufferGeometry(), half = pos.length / 2; h.setAttribute('position', new T.Float32BufferAttribute(pos.slice(s * half, s * half + half), 3)); h.setIndex(idx.filter(v => (v >= half / 3) === !!s).map(v => v - s * half / 3)); h.computeVertexNormals(); add(g, h, c); }
+  for (const s of [-1, 1]) limb(g, Array.from({ length: 9 }, (_, i) => { const k = i / 4 - 1; return [s * wide(k * .99), rim(k * .99) + .02, k * 4.7, .075]; }), trim, 16, 5);
+  for (const k of [-2.2, -.7, .8, 2.3]) box(g, 0, .85, k, wide(k / 4.7) * 1.6, .09, .42, 0x9a6b42);
+  const block = solid(new T.Mesh(new T.BoxGeometry(1.7, .9, 6.4)), 'post'); block.position.y = .55; g.add(block);
 }
 export function chavakkad(scene, p, flat, { palm, sign }) {
   box(flat, (COAST + BEACH) / 2, -.06, -171, BEACH - COAST, .15, 122, SAND); box(flat, COAST + 1.6, -.056, -171, 5, .15, 122, WET);
@@ -24,7 +30,7 @@ export function chavakkad(scene, p, flat, { palm, sign }) {
 
   [[-58, -124, .3, 0x2f7fb8, 0xf5bd1f], [-59, -133, -.2, 0xc8402a, 0xfafafa], [-57, -156, .5, 0x3a8f5a, 0xf08a1c], [-60, -176, 0, 0x7a3f9e, 0xf5bd1f], [-57, -190, .4, 0x2c8c74, 0xfafafa]].forEach(a => vanchi(p, ...a));
   // Nets drying on poles.
-  for (const [x, z] of [[-47, -121], [-47, -167]]) {
+  for (const [x, z] of [[-49.6, -121], [-47, -167]]) {
     for (const k of [-4, 0, 4]) solid(cyl(p, x, 1.4, z + k, .08, 2.8, WOOD, .08, 6), 'post');
     for (let i = 0; i < 9; i++) { box(p, x, 2.6 - i * .26 - (i ? .1 : 0), z, .03, .03, 8, 0x2c6b7a); box(p, x, 1.5, z - 4 + i, .03, 2.2, .03, 0x2c6b7a); }
   }

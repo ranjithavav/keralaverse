@@ -192,6 +192,7 @@ export class Friends {
       else if (mode === MODES.back) { f.x = auto.x; f.z = auto.z; sitBack(f.body, seatNo); }
       else if (mode === MODES.row) { const now = performance.now() / 1000; f.boat.position.set(f.x, LEVEL + .28, f.z); f.boat.rotation.y = Math.PI / 2; f.boat.userData.oars.position.set(0, Math.max(0, Math.sin(now * 6.28)) * .4, Math.cos(now * 6.28) * .55); f.body.root.position.set(f.x - 5.6, LEVEL + .68, f.z); f.body.root.rotation.y = Math.PI / 2; f.body.animate(0, true, dt); }
       else if (mode === MODES.swim) f.body.swim(f.x, f.z, waterAt(f.x, f.z) ?? 0, f.heading, Math.abs(f.speed), dt);
+      else if (mode === MODES.sit) { f.body.root.position.set(f.x, f.y, f.z); f.body.root.rotation.y = f.heading; f.body.sit(); }
       else if (seat) { f.body.root.position.set(f.x, f.y, f.z); f.body.root.rotation.y = f.heading; }
       else { f.body.root.position.set(f.x, f.y, f.z); f.body.root.rotation.y = f.heading; f.body.animate(Math.abs(f.speed), y < .8 || Math.abs(y - f.y) < .05, dt); }
       f.tag.position.set(f.x, lift, f.z);

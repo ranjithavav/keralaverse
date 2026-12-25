@@ -44,7 +44,7 @@ The same game with touch controls. Rain comes and goes in the village.
 
 Phones come first. Every phase must work on a phone before it counts as done.
 
-- **Controls:** arrow buttons on the left move you, the right thumb turns the camera, and there is a Jump button. Holding an arrow starts a run. Instructions show at the top on upright phones. Two fingers on the right side zoom.
+- **Controls:** arrow buttons on the left move you, the right thumb turns the camera, and a big red round button does whatever is possible at that place (talk, sit, eat, pray, bathe). A smaller Jump button is beside it. Holding an arrow starts a run. Instructions show at the top on upright phones. Two fingers on the right side zoom.
 - **Screen:** works upright and sideways, and keeps buttons clear of notches and rounded corners.
 - **Speed:** the village is joined into a few large meshes, and phones get less paddy and lighter shadows. If the game still runs slowly, it lowers the resolution, then turns shadows off.
 - **Browsers:** Chrome on Android, and Safari on iPhone with iOS 16.4 or later. The full screen button appears only where the browser allows it, which is not on iPhones.
@@ -151,6 +151,8 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 | Extras (built) | House insides with a fridge, recorded Malayalam voices, exit button that resets the game | Every house can be entered and left; a fluent speaker still needs to check the voices |
 | Extras 2 (built) | Typed chat in green popups, names for invited friends, scores and levels, bus rides with five stops, 12 things to buy at the malls, an arrow to the next task, faster drawing and loading | Two players can chat, ride and see each other's scores (still to be tried on two real phones) |
 | Extras 3 (built) | One shared auto in a room (the first person drives, two friends can ride and only get out), Alappuzha south of the village with a snake boat race (up to 8 friends in a room race each other) and fishing, two more villagers and missions | Three friends can share the auto, and both new missions can be finished (still to be tried on real phones) |
+| Extras 4 (built) | Swimming, Thrissur Pooram, Guruvayoor Anakotta, Chavakkad Beach, an install button and Indian English voices | All the new missions can be finished |
+| Extras 5 (built) | Going inside five temples to pray, Puthur Zoological Park with ten animals, three hotels serving rice, Athirappilly waterfall with swimming and bathing, sitting on chairs and benches, rounder people with faces, better elephants and fish | All 17 missions can be finished and the auto reaches every stop (still to be tried on real phones) |
 | 8. More to do | Farming, houses to buy and decorate, then a second region | Decided after people have played phases 1 to 7 |
 
 The first release is phases 1 to 5. Phases 1 and 2 matter most: if walking and driving feel good, the rest is worth building.
@@ -160,7 +162,7 @@ The first release is phases 1 to 5. Phases 1 and 2 matter most: if walking and d
 - **Slow phones.** Palms and paddy are the heaviest parts. Draw them in groups, show fewer on phones and keep the village small.
 - **Driving feel.** Autos are light and can tip over. Use simple arcade handling, not realistic physics.
 - **Multiplayer.** The room's host runs the game, so the room closes if they leave. Direct connections can also reveal players' IP addresses to each other, so rooms are for people you know.
-- **Culture and language.** Keep places of worship respectful, seen from outside only, with no games or jobs inside. The four temples carry real names, chosen by the owner. They are simple buildings, not copies of the real ones, and someone who knows them should check their look and spelling. A fluent Malayalam speaker should check all Malayalam text, including the text in these screenshots.
+- **Culture and language.** Keep places of worship respectful. People can go inside to ring the bell, light lamps and pray, but there are no games, jobs, coins or scores there. The temples carry real names, chosen by the owner. They are simple buildings, not copies of the real ones, and someone who knows them should check their look and spelling. A fluent Malayalam speaker should check all Malayalam text, including the text in these screenshots.
 - **Names.** Check that "Payyur" is fine to use if a real place has the same name. Avoid real bus company names and logos.
 
 ## Putting it on GitHub

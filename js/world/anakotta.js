@@ -22,7 +22,10 @@ export function anakotta(scene, p, flat, { palm, sign, hip }) {
   for (const [x, z] of ELEPHANTS.slice(0, 5)) box(flat, x, -.05, z, 7, .15, 9, 0xa98a62);
   // Palm leaves to eat.
   const h = group(p, LEAVES.x, 0, LEAVES.z);
-  for (let i = 0; i < 16; i++) { const b = box(h, Math.sin(i * 2.4) * .8, .25 + i * .07, Math.cos(i * 2.4) * .8, .7, .12, 3.4, i % 3 ? 0x3c9a45 : 0x7fb04a); b.rotation.y = i * .8; b.rotation.x = Math.sin(i) * .15; }
+  for (let i = 0; i < 11; i++) {
+    const l = group(h, Math.sin(i * 2.4) * .7, .35 + i * .09, Math.cos(i * 2.4) * .7, i * .85), c = [0x3c9a45, 0x4fae4a, 0x7fb04a][i % 3]; l.rotation.x = Math.sin(i) * .12; box(l, 0, 0, 0, .09, .09, 4, 0xa9b860);
+    for (let n = 0; n < 9; n++) for (const k of [-1, 1]) { const w = 1.05 - Math.abs(n - 3) * .11, b = box(l, k * w * .42, -.05, -1.7 + n * .43, w, .035, .2, c); b.rotation.set(0, k * -.6, k * -.22); }
+  }
   solid(cyl(h, 0, .5, 0, 1.1, 1, 0x3c7a3a, .8, 8), 'post');
   // The bathing pond, with a stone edge low enough to step over.
   const [x, z, w, d] = BATH; box(p, x, 0, z, w, .12, d, 0x4a9aa0);

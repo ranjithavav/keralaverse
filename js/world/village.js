@@ -1,8 +1,11 @@
 import * as T from 'three';
-import { add, bake, box, colliders, cyl, group, solid } from '../engine/shapes.js';
+import { ball, add, bake, box, colliders, cyl, group, seat, solid } from '../engine/shapes.js';
 import { alappuzha, shore } from './alappuzha.js';
 import { anakotta, elephantWalls } from './anakotta.js';
 import { BOUNDS, COAST, SHORE, VILLAGE } from './bounds.js';
+import { zoo, zooWalls } from './zoo.js';
+import { hotels } from './hotel.js';
+import { VALLEY, falls, fallsWalls } from './falls.js';
 import { chavakkad } from './chavakkad.js';
 import { pooram, pooramWalls } from './pooram.js';
 import { POND } from './water.js';
@@ -17,12 +20,13 @@ export const PLACES = [
 export const SPAWN = { x: -1.2, z: 10 };
 export const PADDIES = [[20, -1, 21, 15], [28, -19, 22, 15], [20, 17, 21, 15], [41, 28, 14, 22], [40, -82, 16, 18]];
 // x, z, direction it faces, wall colour, two floors, name on the front, side of the tulsi plant
+export const SEATS = []; // Filled while building: benches and verandahs anyone can sit on.
 export const HOUSES = [
   [-14, 28, 1, 0xdfeee6, false, "Shivani's home"], [-14, 14, 1, 0xf3dfc0, false, "Adhu's home"], [-13.5, -20, 1, C.cream, false, "Ishani's home", -1], [-14, -37, 1, 0xdfeee6, true, '', -1], [-14, -68, 1, 0xf6d9c4, false, '', -1], [-14, -84, 1, C.cream],
   [13.5, 33, -1, 0xf6d9c4], [13.5, -33, -1, 0xf3dfc0, false, "Achu's home"], [13.5, -67, -1, 0xdfeee6, false, '', -1], [13.5, -84, -1, C.cream, true, '', -1],
   [68, 32, -1, C.cream], [68, 14, -1, 0xdfeee6], [68, -60, -1, 0xf3dfc0, true], [68, -80, -1, 0xf6d9c4]
 ];
-// Temples, seen from outside only: x, z, which way they face, size, style, and their names.
+// Temples. Their inside is in temple.js. x, z, which way they face, size, style, and their names.
 export const TEMPLES = [
   [-17, 46, PI / 2, 1.2, 'tall', 'ഗുരുവായൂർ ക്ഷേത്രം', 'Guruvayoor Temple'], [41, 1, PI / 2, .9, 'round', 'പയ്യൂർക്കാവ് ദുർഗ്ഗാ ക്ഷേത്രം', 'Payyurkkavu Durga Temple'],
   [26.5, 32.5, 0, .95, 'gate', 'പയ്യൂർ സുബ്രഹ്മണ്യസ്വാമി ക്ഷേത്രം', 'Payyur Subrahmanyaswami Temple'], [44.5, -57, 0, .85, 'grove', 'മഹർഷിക്കാവ് ക്ഷേത്രം', 'Maharshikkavu Temple']
@@ -154,9 +158,9 @@ function house(scene, p, x, z, rot, wall = C.cream, two = false, name = '', side
   // Round pillars, and the charupadi: a long seat with a slatted back.
   for (const k of [-4.4, -1.6, 1.6, 4.4]) { solid(cyl(g, k, 2.5, 4.2, .2, 3.9, C.wood, .16, 9), 'post'); box(g, k, .8, 4.2, .56, .45, .56, 0xf4efe0); box(g, k, 4.25, 4.2, .7, .22, .5, 0x8a5733); }
   for (const k of [-3, 3]) {
-    solid(box(g, k, 1.05, 4.05, 2.5, .14, .62, 0x8a5733), 'post');
-    for (let i = 0; i < 7; i++) { const s = box(g, k - 1.08 + i * .36, 1.5, 4.42, .08, .85, .07, C.wood); s.rotation.x = .3; }
-    box(g, k, 1.93, 4.55, 2.5, .1, .14, C.wood);
+    solid(box(g, k, 1.42, 4.05, 2.5, .14, .62, 0x8a5733), 'post'); box(g, k, .98, 4.12, 2.4, .76, .3, 0xf4efe0); seat(SEATS, g, k, 1.49, 4, Math.PI, .7);
+    for (let i = 0; i < 7; i++) { const s = box(g, k - 1.08 + i * .36, 1.86, 4.42, .08, .85, .07, C.wood); s.rotation.x = .3; }
+    box(g, k, 2.29, 4.55, 2.5, .1, .14, C.wood);
   }
   // A carved double door with brass studs, and windows with wooden bars and shutters.
   box(g, 0, 2.1, 2.45, 2, 3.1, .14, 0x8a5733); box(g, 0, 2, 2.5, 1.5, 2.9, .14, C.wood); box(g, 0, 2, 2.59, .06, 2.7, .04, 0xb98348);
@@ -214,7 +218,7 @@ function shop(scene, p, x, z, rot, wall, title, bg, stock) {
   stock(g);
   // The chaya kada keeps its front clear for customers, so its bench stands at the side.
   const [bx, bz] = stock === teaStock ? [-6.6, 2.5] : [2.4, 4.7];
-  solid(box(g, bx, .85, bz, 3.6, .14, .8, 0xb57b46), 'post');
+  solid(box(g, bx, .85, bz, 3.6, .14, .8, 0xb57b46), 'post'); seat(SEATS, g, bx, .92, bz, 0, 1.3, true);
   for (const k of [-1.4, 1.4]) box(g, bx + k, .4, bz, .16, .8, .7, C.wood);
 }
 const teaStock = g => {
@@ -293,7 +297,10 @@ export function bus(scene, p) {
   }
   for (const k of [-2.02, 0, 2.02]) for (const j of [6.44, -6.44]) box(g, k, 3.9, j, .18, 1.7, .1, C.cream);
   // The driver, and two people who are always on their way somewhere.
-  const person = (x, z, shirt, hair) => { box(g, x, 2.4, z, .85, .9, .5, shirt); box(g, x, 3.2, z, .62, .62, .62, 0x8f5a38); box(g, x, 3.5, z - .04, .68, .2, .7, hair); box(g, x, 2, z + .4, .8, .3, .8, 0x34404f); };
+  const person = (x, z, shirt, hair) => {
+    const t = cyl(g, x, 2.35, z, .4, .9, shirt, .46, 10); t.scale.z = .62; ball(g, x, 2.78, z, .46, .13, .29, shirt); cyl(g, x, 2.92, z, .13, .2, 0x8f5a38, .13, 7); ball(g, x, 3.24, z, .31, .34, .31, 0x8f5a38); ball(g, x, 3.38, z - .05, .34, .25, .33, hair);
+    for (const k of [-1, 1]) { ball(g, x + k * .12, 3.28, z + .28, .06, .06, .03, 0xffffff, true); ball(g, x + k * .12, 3.275, z + .3, .03, .037, .02, 0x1c1614, true); ball(g, x + k * .44, 2.6, z, .15, .28, .16, shirt, true); ball(g, x + k * .4, 2.3, z + .28, .1, .1, .28, 0x8f5a38, true); } box(g, x, 3.1, z + .29, .14, .03, .03, 0x7a2a22); box(g, x, 2, z + .4, .8, .3, .8, 0x34404f);
+  };
   person(-1.2, 4.6, 0xb58a4a, 0x1c1614); person(1.25, 2.3 - 1.7 - 5.4, 0x8d3fa8, 0x1c1614); person(-1.25, 2.4, 0x3a8f5a, 0xd8d4cc);
   box(g, -1.2, 1.6, 4.6, 1.2, .9, .9, 0x33383d); cyl(g, -1.2, 2.75, 5.45, .5, .08, 0x23282c, .5, 14).rotation.x = 1.1; box(g, 0, 2.6, 6.1, 4, .5, .6, 0x33383d);
   sign(scene, g, ['KSRTC'], 0, 5, 6.58, 3.6, .62, '#14213d', '#ffd15c');
@@ -317,7 +324,7 @@ function busStop(scene, p, x, z, rot) {
   const g = group(p, x, 0, z, rot);
   solid(box(g, 0, .15, 0, 6, .3, 3, 0xa9a59c)); solid(box(g, 0, 1.9, -1.3, 6, 3.4, .2, 0xf0d27a));
   for (const k of [-2.7, 2.7]) solid(box(g, k, 1.9, 1.2, .2, 3.4, .2, 0x3a5f56), 'post');
-  solid(box(g, 0, 3.7, 0, 6.8, .25, 3.8, 0x2c6b5c)); solid(box(g, 0, 1, -.8, 4.6, .16, .8, C.wood), 'post');
+  solid(box(g, 0, 3.7, 0, 6.8, .25, 3.8, 0x2c6b5c)); solid(box(g, 0, 1, -.8, 4.6, .16, .8, C.wood), 'post'); seat(SEATS, g, 0, 1.08, -.7, 0, 1.8);
   sign(scene, g, ['പയ്യൂർ  Payyur'], 0, 3.75, 1.95, 3.4, .6, '#fffdf6', '#12352b');
 }
 function paddy(scene, p, x, z, w, d, n) {
@@ -352,7 +359,7 @@ export function buildVillage(scene, phone) {
   }
   for (const z of [-150, -190, -230, -265]) { const m = add(flat, new T.SphereGeometry(1, 14, 8), z % 20 ? 0x5fa868 : 0x4d9a62, 148, -5, z); m.scale.set(24, 20, 24); }
   festival(p, flat, (q, r, c, x, y, z) => add(q, new T.IcosahedronGeometry(r, 1), c, x, y, z));
-  for (const place of [alappuzha, chavakkad, anakotta, pooram]) place(scene, p, flat, { palm, sign, hip });
+  for (const place of [alappuzha, chavakkad, anakotta, pooram, zoo, hotels, falls]) place(scene, p, flat, { palm, sign, hip, seats: SEATS });
   const ground = bake(flat);
   ground.children[0].castShadow = false;
   scene.add(ground);
@@ -407,7 +414,7 @@ export function buildVillage(scene, phone) {
 
   // Street lamps: a post, a glass that glows at night, and a pool of light on the ground.
   const spots = [];
-  for (const [x, z, dx, dz] of [[-6, 22, 1, 0], [6, 4, -1, 0], [-6, -27, 1, 0], [6, -45.5, -1, 0], [-6, -62, 1, 0], [6, -76, -1, 0], [-6, -92, 1, 0], [18, 40.8, 0, 1], [38, 50.4, 0, -1], [30, -37.4, 0, -1], [59, 20, -1, 0], [59, -28, -1, 0], [59, -56, -1, 0], [59, -84, -1, 0], [6.2, 58, -1, 0], [-9.5, 72, 1, 0], [10.4, 72, -1, 0], [-6, -122, 1, 0], [6, -152, -1, 0], [-20, -134.6, 0, -1], [-44, -145.4, 0, 1], [-6, -168, 1, 0], [-13, -183, 0, -1], [13, -183, 0, -1]]) {
+  for (const [x, z, dx, dz] of [[-6, 22, 1, 0], [6, 4, -1, 0], [-6, -27, 1, 0], [6, -45.5, -1, 0], [-6, -62, 1, 0], [6, -76, -1, 0], [-6, -92, 1, 0], [18, 40.8, 0, 1], [38, 50.4, 0, -1], [30, -37.4, 0, -1], [59, 20, -1, 0], [59, -28, -1, 0], [59, -56, -1, 0], [59, -84, -1, 0], [6.2, 58, -1, 0], [-9.5, 72, 1, 0], [10.4, 72, -1, 0], [-6, -122, 1, 0], [6, -152, -1, 0], [-20, -134.6, 0, -1], [-44, -145.4, 0, 1], [-6, -168, 1, 0], [-16, -183, 0, -1], [16, -183, 0, -1], [30, -171, 0, -1], [52.2, -213.1, 1, 0], [-49.6, -118, 1, 0]]) {
     solid(cyl(p, x, 2.8, z, .12, 5.6, 0x3a4a44, .09, 7), 'post');
     box(p, x + dx * .7, 5.5, z + dz * .7, Math.abs(dx) * 1.5 + .1, .1, Math.abs(dz) * 1.5 + .1, 0x3a4a44);
     box(p, x + dx * 1.35, 5.32, z + dz * 1.35, .5, .26, .5, LAMP);
@@ -419,8 +426,8 @@ export function buildVillage(scene, phone) {
   scene.add(disc);
 
   const solids = colliders(p), wall = (ax, az, bx, bz, auto = false) => solids.push({ min: new T.Vector3(ax, -3, az), max: new T.Vector3(bx, 60, bz), camera: false, auto }), far = BOUNDS.z0, west = BOUNDS.x0;
-  wall(x0 - 3, z0, x0 + .4, z1); wall(x1 - .4, far, x1 + 3, z1); wall(x0, z1 - .4, x1, z1 + 3); wall(west - 3, z0, x0, z0 + 3); wall(west - 3, far, west + .4, z0); wall(west, far - 3, x1, far + .4);
-  shore(wall); wall(COAST - .6, far, COAST, z0, true); elephantWalls(wall); pooramWalls(wall);
+  wall(x0 - 3, z0, x0 + .4, z1); wall(x1 - .4, far, x1 + 3, z1); wall(x0, z1 - .4, x1, z1 + 3); wall(west - 3, z0, VALLEY.x0, z0 + 3); wall(west - 3, far, west + .4, z0); wall(west, far - 3, x1, far + .4);
+  shore(wall); wall(COAST - .6, far, COAST, z0, true); elephantWalls(wall); pooramWalls(wall); zooWalls(wall); fallsWalls(wall);
   const glow = new T.MeshBasicMaterial(), glass = m => m.userData.color === GLASS || m.userData.color === LAMP;
   const lit = bake(p, 0, glass, glow);
   lit.children[0].castShadow = lit.children[0].receiveShadow = false;

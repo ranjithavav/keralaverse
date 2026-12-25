@@ -1,5 +1,6 @@
 // Who lives in the village, and the missions. No graphics here. What people say is in js/lang.
 import { t } from '../lang/index.js';
+import { PENS } from '../world/pens.js';
 
 export const VILLAGERS = {
   raman: { look: { shirt: 0xe8e2cf, mundu: true, skin: 0x8f5a38 }, x: -7.4, z: -10, turn: 1.2 },
@@ -15,12 +16,13 @@ export const VILLAGERS = {
   thoma: { look: { shirt: 0xfafafa, mundu: true, skin: 0x8f5a38, extra: 'thorthu' }, x: -7.4, z: 77.6, turn: 2.6 },
   mariamma: { look: { shirt: 0x2f7fb8, sari: 0xf0d27a, skin: 0xb87a50 }, x: 11, z: 77.6, turn: 3.4 },
   appu: { look: { shirt: 0x3a8f5a, pants: 0x24507d, skin: 0x8f5a38, face: 'none' }, x: 2.5, z: 78.6, turn: 3, small: true },
-  chandran: { look: { shirt: 0x7a3f9e, mundu: true, skin: 0x7a4a2c, extra: 'thorthu' }, x: -45, z: -133, turn: 1.6 },
+  chandran: { look: { shirt: 0x7a3f9e, mundu: true, skin: 0x7a4a2c, extra: 'thorthu' }, x: -50.5, z: -133, turn: 1.6 },
   krishnan: { look: { shirt: 0xfafafa, mundu: true, skin: 0x8f5a38 }, x: 16, z: -132, turn: -1.4 },
-  devaki: { look: { shirt: 0xa3231c, sari: 0xf8efd8, skin: 0xb87a50 }, x: -12.5, z: -183.5, turn: 1.2 }
+  devaki: { look: { shirt: 0xa3231c, sari: 0xf8efd8, skin: 0xb87a50 }, x: -12.5, z: -183.5, turn: 1.2 },
+  bindu: { look: { shirt: 0x8a7a4a, pants: 0x4a4a30, skin: 0xb87a50, hair: 'bun', face: 'none', extra: 'none' }, x: 59.6, z: -180.6, turn: -.6 }
 };
 
-// Kinds: count (do something n times), meet (talk to people), collect (pick things up).
+// Kinds: count (do something n times), meet (talk to people), collect (pick things up), see (look at each animal in the zoo).
 export const MISSIONS = [
   { id: 'rush', from: 'raman', kind: 'count', event: 'served', n: 5, coins: 60, at: [-6.4, -4] },
   { id: 'trips', from: 'suresh', kind: 'count', event: 'trip', n: 2, coins: 60 },
@@ -37,7 +39,8 @@ export const MISSIONS = [
   { id: 'coconuts', from: 'appu', kind: 'collect', item: 'coconut', coins: 60, spots: [[-20, 88], [2, 91], [24, 90], [44, 99], [-3, 103]] },
   { id: 'shells', from: 'chandran', kind: 'collect', item: 'shell', coins: 50, spots: [[-40, -122], [-59, -118], [-63, -130], [-61, -150], [-44, -158], [-55, -164]] },
   { id: 'feed', from: 'krishnan', kind: 'count', event: 'feed', n: 5, coins: 60 },
-  { id: 'kudam', from: 'devaki', kind: 'count', event: 'kudam', n: 1, coins: 80, at: [-9, -186] }
+  { id: 'kudam', from: 'devaki', kind: 'count', event: 'kudam', n: 1, coins: 80, at: [-9, -186] },
+  { id: 'zoo', from: 'bindu', kind: 'see', coins: 80, spots: PENS.map(p => [p.view.x, p.view.z]) }
 ];
 const byId = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
 
@@ -73,6 +76,8 @@ export class Missions {
     if (this.mission?.event !== event || this.ready) return;
     this.active.count += n; this.step();
   }
+  // The player looked at an animal. i: which pen.
+  see(i) { const a = this.active; if (this.mission?.kind !== 'see' || a.got.includes(i)) return; a.got.push(i); this.step(); }
   // What a villager wants from the player: finish, meet, offer, wait, locked or nothing.
   mood(id) {
     const m = this.mission, a = this.active;
@@ -111,7 +116,7 @@ export class Missions {
     const near = list => list.sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))[0] ?? null;
     if (this.ready) return where(m.from);
     if (m.kind === 'meet') return near(m.who.filter(w => !this.active.got.includes(w)).map(where));
-    if (m.kind === 'collect') return near(m.spots.filter((_, i) => !this.active.got.includes(i)).map(([sx, sz]) => ({ x: sx, z: sz })));
+    if (m.spots) return near(m.spots.filter((_, i) => !this.active.got.includes(i)).map(([sx, sz]) => ({ x: sx, z: sz })));
     return m.at ? { x: m.at[0], z: m.at[1] } : null;
   }
   // With no mission: the closest person who has one the player can take now.

@@ -1,29 +1,22 @@
 // The boat race and fishing on the screen: boats, the rod, the camera and one large button.
 import * as T from 'three';
-import { bake, box, cyl } from '../engine/shapes.js';
+import { bake, cyl } from '../engine/shapes.js';
 import { t } from '../lang/index.js';
+import { catchOf } from '../world/fish.js';
 import { LEVEL, ROD, snakeBoat } from '../world/alappuzha.js';
 import { BOATS, COURSE, Fishing, PRIZES, Race, Regatta, botAt, lane } from './backwater.js';
 
 const $ = id => document.getElementById(id), UP = new T.Vector3(0, 1, 0), COLOURS = [0xf5bd1f, 0xc8402a, 0x2c5f9e], TEAMS = [0x2c8c74, 0x7a3f9e, 0xe07aa8, 0xe0782a, 0x3fa0d0, 0x8a9a2c, 0xfafafa, 0x8a5a34];
 // The boat of a friend. Each one has a colour of their own.
 export const boatOf = id => snakeBoat(TEAMS[id % TEAMS.length]);
-function fish(id) {
-  const g = new T.Group();
-  if (id === 'slipper') { box(g, 0, 0, 0, .34, .1, .9, 0x2c5f9e); box(g, 0, .12, .12, .36, .06, .1, 0xfafafa); }
-  else {
-    const c = { mathi: 0x9fb4c4, chemmeen: 0xf08a5c, karimeen: 0x6f8f4a }[id], s = id === 'karimeen' ? 1.5 : 1;
-    const b = cyl(g, 0, 0, 0, .2 * s, .8, c, .12 * s, 8); b.rotation.x = Math.PI / 2; b.scale.x = .6;
-    box(g, 0, 0, -.52, .06, .4 * s, .3, c); box(g, .1 * s, .06, .28, .05, .07, .07, 0x1c1614);
-  }
-  return bake(g);
-}
+// How large each catch hangs on the line.
+const SIZE = { mathi: 2, chemmeen: 2, karimeen: 2.2, slipper: 1.7 };
 
 export class Backwater {
   // host: { scene, camera, sound, hero() -> the character, earn(coins), count(event), enter(), leave(), toast(text),
   //         room() -> the friends' room, name(id), where(id) -> how far along a friend's boat is, send(action) }
   constructor(host) {
-    this.host = host; this.mode = ''; this.at = { x: 0, z: 0 }; this.shake = 0; this.bots = []; this.from = 1; this.size = BOATS; this.first = 1; this.way = new T.Vector3();
+    this.host = host; this.mode = ''; this.at = { x: 0, z: 0 }; this.shake = this.swing = 0; this.bots = []; this.from = 1; this.size = BOATS; this.first = 1; this.way = new T.Vector3();
     this.regatta = new Regatta(); this.no = 0; this.sent = -1; this.asked = this.shared = false; this.z = lane(0, BOATS);
     this.race = new Race((type, e) => this.raced(type, e)); this.line = new Fishing((type, e) => this.fished(type, e));
     this.rod = new T.Group(); const pole = new T.Group(); cyl(pole, 0, 0, 0, .05, 4.4, 0xb57b46, .02, 6); this.pole = bake(pole);
@@ -123,7 +116,7 @@ export class Backwater {
     if (type === 'bite') { sound.ready(); $('s-note').textContent = t('water.bite'); }
     if (type === 'early' || type === 'lost') { sound.sad(); $('s-note').textContent = t(`water.${type}`); }
     if (type === 'caught') {
-      this.drop(); this.catch = fish(e.id); this.host.scene.add(this.catch); this.shown = 2.4;
+      this.drop(); this.catch = catchOf(e.id); this.catch.scale.setScalar(SIZE[e.id]); this.catch.rotation.order = 'YXZ'; this.host.scene.add(this.catch); this.shown = 3.6; this.alive = e.coins > 0;
       if (e.coins) { sound.coins(); earn(e.coins); count('fish'); } else sound.sad();
       $('s-note').textContent = t(e.coins ? 'water.caught' : 'water.slipper', { fish: t(`water.names.${e.id}`), n: e.coins });
     }
@@ -166,12 +159,15 @@ export class Backwater {
     }
     this.line.update(dt); const s = this.line.state, out = s !== 'idle';
     hero.root.position.set(ROD.x, .3, ROD.z); hero.root.rotation.set(0, 0, 0); hero.animate(0, true, dt); hero.hand().rotation.x = -1.1;
-    const lift = s === 'bite' ? .45 : .2, tip = [ROD.x - .7, 2.4 + 4 * Math.sin(.55 + lift), ROD.z + .9 + 4 * Math.cos(.55 + lift)];
-    this.pole.position.set(tip[0], (2 + tip[1]) / 2, (ROD.z + .9 + tip[2]) / 2); this.pole.quaternion.setFromUnitVectors(UP, this.way.set(0, tip[1] - 2, tip[2] - ROD.z - .9).normalize());
-    const f = out ? [ROD.x - .4, LEVEL + .1 + (s === 'bite' ? -.18 + Math.sin(now * 22) * .14 : Math.sin(now * 2.4) * .05), ROD.z + 9] : [tip[0], tip[1] - 1.6, tip[2]];
-    this.float.position.set(...f); const v = this.string.geometry.attributes.position; v.setXYZ(0, ...tip); v.setXYZ(1, ...f); v.needsUpdate = true;
+    const tall = camera.aspect < 1, low = !tall && innerHeight < 520, lift = s === 'bite' ? .45 : .2; this.swing += ((this.catch ? 1 : 0) - this.swing) * Math.min(1, dt * 7);
+    // The rod points out over the water. With a catch it swings round, so the catch hangs beside the player.
+    const w = this.swing, hand = [ROD.x - .7, 2, ROD.z + .9], tip = [[0, .4 + 4 * Math.sin(.55 + lift), 4 * Math.cos(.55 + lift)], low ? [2.9, 2.2, 1.4] : [2.6, 2.9, 1]].reduce((p, q) => p.map((v, i) => v + (q[i] - v) * w)).map((v, i) => v + hand[i]);
+    this.way.set(tip[0] - hand[0], tip[1] - hand[1], tip[2] - hand[2]).normalize(); this.pole.quaternion.setFromUnitVectors(UP, this.way); this.pole.position.set(...hand).addScaledVector(this.way, 2.05);
+    const f = out ? [ROD.x - .4, LEVEL + .1 + (s === 'bite' ? -.18 + Math.sin(now * 22) * .14 : Math.sin(now * 2.4) * .05), ROD.z + 9] : [tip[0], tip[1] - (this.catch ? .45 : 1.6), tip[2]];
+    this.float.position.set(...f); const v = this.string.geometry.attributes.position; v.setXYZ(0, ...tip); v.setXYZ(1, f[0], f[1] - (this.catch ? .5 : 0), f[2]); v.needsUpdate = true;
     const k = s === 'bite' ? now * 2 % 1 : now * .5 % 1; this.ring.visible = out; this.ring.position.set(f[0], LEVEL + .03, f[2]); this.ring.scale.setScalar(.6 + k * (s === 'bite' ? 3 : 1.4)); this.ring.material.opacity = (1 - k) * .8;
-    if (this.catch) { this.catch.position.set(tip[0], tip[1] - 1.9, tip[2]); this.catch.rotation.set(-1.2, now * 1.5, 0); this.catch.scale.setScalar(1.7); if ((this.shown -= dt) <= 0) this.drop(); }
-    const tall = camera.aspect < 1, low = !tall && innerHeight < 520; camera.position.set(ROD.x + (tall ? 3 : 4.5), tall ? 6.6 : 5, ROD.z - (tall ? 9.5 : 7.5)); camera.lookAt(ROD.x - .3, tall ? -.6 : low ? -2.6 : .6, ROD.z + 5);
+    if (this.catch) { // Hanging by its mouth, its side to the camera, still kicking a little.
+      const kick = this.alive ? Math.max(0, this.shown - 1.2) / 2.4 : 0; this.catch.position.set(f[0], f[1] - .45, f[2]); this.catch.rotation.set(-Math.PI / 2, (this.alive ? Math.PI / 2 : .3) + Math.sin(now * 1.6) * .5, Math.sin(now * 17) * .16 * kick); if ((this.shown -= dt) <= 0) this.drop(); }
+    camera.position.set(ROD.x + (tall ? 3 : 4.5), tall ? 6.6 : 5, ROD.z - (tall ? 9.5 : 7.5)); camera.lookAt(ROD.x - .3, tall ? -.6 : low ? -2.6 : .6, ROD.z + 5);
   }
 }

@@ -1,7 +1,7 @@
 // Water deep enough to swim in. No graphics here.
 import { COAST, SHORE, VILLAGE } from './bounds.js';
-export const POND = [32, -58, 12, 12], BATH = [54, -152, 16, 12]; // The village pond, and the elephants' pond.
-const POOLS = [POND, BATH], FLOAT = 1.1;
+export const POND = [32, -58, 12, 12], BATH = [54, -152, 16, 12], FALLS = [-56, -74, 30, 24]; // The village pond, and the elephants' pond.
+const POOLS = [POND, BATH, FALLS], FLOAT = 1.1;
 // The height of the water at this place, or null on land.
 export function waterAt(x, z) {
   if (z > SHORE + .35) return -.55;

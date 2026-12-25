@@ -8,10 +8,10 @@ import { tidy } from '../player/look.js';
 import { BOUNDS, SHORE } from '../world/bounds.js';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', SRI = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
-const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'keralaverse-room-', VERSION = 6;
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'keralaverse-room-', VERSION = 7;
 export const CODE = 6, MOST = 8, COLOURS = 8, ANIMALS = 10;
 export const PHRASES = ['hi', 'come', 'follow', 'wait', 'drive', 'tea', 'pond', 'great', 'thanks', 'yes', 'no', 'bye'];
-export const MODES = { walk: 0, drive: 1, work: 2, menu: 3, ride: 4, back: 5, row: 6, swim: 7 };
+export const MODES = { walk: 0, drive: 1, work: 2, menu: 3, ride: 4, back: 5, row: 6, swim: 7, sit: 8 };
 const SEND = 100, CHAT_GAP = 1000, PATIENCE = 45000; // Long enough to switch to another app and send the code.
 
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null;
@@ -40,7 +40,7 @@ export const cleanName = n => typedName(n) ? typedName(n) : Array.isArray(n) && 
 export const randomName = () => [Math.floor(Math.random() * COLOURS), Math.floor(Math.random() * ANIMALS)];
 // Position, height, direction, speed and what they are doing.
 export function cleanState(s) {
-  if (!Array.isArray(s) || s.length !== 6 || !whole(s[5], 8)) return null;
+  if (!Array.isArray(s) || s.length !== 6 || !whole(s[5], 9)) return null;
   const out = [num(s[0], BOUNDS.x0 - 4, BOUNDS.x1 + 4), num(s[1], -3, 20), num(s[2], BOUNDS.z0 - 4, BOUNDS.z1 + 4), num(s[3], -1e4, 1e4), num(s[4], -10, 20)];
   return out.includes(null) ? null : [...out, s[5]];
 }

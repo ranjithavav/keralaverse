@@ -1,7 +1,7 @@
 // The inside of a house. One room, far from the village, used for every house. The player's place
 // outside stays at the front door, so friends, missions and buses are not affected.
 import * as T from 'three';
-import { add, bake, box, colliders, cyl, group, solid } from '../engine/shapes.js';
+import { add, bake, box, colliders, cyl, group, seat, seatNear, solid } from '../engine/shapes.js';
 import { Walker } from '../engine/physics.js';
 
 // Where people stand to go in, and where they come out, for a house at x, z facing f.
@@ -37,7 +37,7 @@ function food(id) { const g = new T.Group(); FOODS[id].make(g); const m = bake(g
 
 export class Home {
   constructor(scene) {
-    this.root = new T.Group(); this.root.position.set(ROOM.x, 0, ROOM.z); this.root.visible = false; scene.add(this.root);
+    this.at = ROOM; this.seats = []; this.root = new T.Group(); this.root.position.set(ROOM.x, 0, ROOM.z); this.root.visible = false; scene.add(this.root);
     const p = new T.Group(), floor = new T.Group();
     box(floor, 0, -.1, 0, W * 2, .2, D * 2, 0xa34a34); for (const k of [-1, 1]) { box(floor, k * (W - .35), .005, 0, .16, .01, D * 2 - .5, 0x2a1c18); box(floor, 0, .005, k * (D - .35), W * 2 - .5, .01, .16, 0x2a1c18); }
     // Walls. Their colour changes to match the house.
@@ -72,16 +72,16 @@ export class Home {
     // Dining table with a meal on banana leaves, and four stools.
     const t = group(p, 3.9, 0, -.4); solid(box(t, 0, 1.4, 0, 3.4, .16, 1.9, LIGHT)); for (const a of [-1.4, 1.4]) for (const b of [-.7, .7]) box(t, a, .7, b, .18, 1.4, .18, WOOD);
     for (const a of [-.85, .85]) { box(t, a, 1.5, 0, 1.2, .03, .75, 0x3c9a45); const rice = ball(t, a, 1.52, 0, .26, WHITE); rice.scale.y = .6; for (const [x, k] of [[-.4, 0xe0a526], [-.3, 0xc8402a], [.38, 0x7fa63a]]) { const m = ball(t, a + x, 1.53, -.2, .1, k); m.scale.y = .5; } cyl(t, a + .45, 1.68, .35, .1, .32, STEEL, .12, 10); }
-    for (const [a, b] of [[-.85, 1.5], [.85, 1.5], [-.85, -1.5], [.85, -1.5]]) { solid(cyl(t, a, .85, b, .38, .12, WOOD, .38, 12), 'post'); cyl(t, a, .42, b, .3, .84, LIGHT, .2, 8); }
+    for (const [a, b] of [[-.85, 1.5], [.85, 1.5], [-.85, -1.5], [.85, -1.5]]) { solid(cyl(t, a, .85, b, .38, .12, WOOD, .38, 12), 'post'); seat(this.seats, t, a, .91, b, b > 0 ? Math.PI : 0); cyl(t, a, .42, b, .3, .84, LIGHT, .2, 8); }
 
     // Sitting place: a wooden sofa facing the television, a low table and a mat.
     box(p, -4, .02, -1.3, 4.2, .04, 3.4, 0xb32d4e); box(p, -4, .03, -1.3, 3.6, .04, 2.8, 0xe8d28a); box(p, -4, .04, -1.3, 3.2, .04, 2.4, 0x2c5f9e);
-    solid(box(p, -4, .55, 1.2, 3.8, .3, 1.3, LIGHT)); box(p, -4, .8, 1.15, 3.5, .22, 1.1, 0x2c8c74); solid(box(p, -4, 1.3, 1.8, 3.8, 1.4, .2, WOOD)); for (const k of [-1.8, 1.8]) box(p, -4 + k, .95, 1.2, .2, .7, 1.3, WOOD); for (const k of [-1.1, 1.1]) box(p, -4 + k, 1.2, 1.55, 1, .7, .25, 0xf7c92b).rotation.x = .2;
+    seat(this.seats, p, -4, .93, 1, Math.PI, 1.1); solid(box(p, -4, .55, 1.2, 3.8, .3, 1.3, LIGHT)); box(p, -4, .8, 1.15, 3.5, .22, 1.1, 0x2c8c74); solid(box(p, -4, 1.3, 1.8, 3.8, 1.4, .2, WOOD)); for (const k of [-1.8, 1.8]) box(p, -4 + k, .95, 1.2, .2, .7, 1.3, WOOD); for (const k of [-1.1, 1.1]) box(p, -4 + k, 1.2, 1.55, 1, .7, .25, 0xf7c92b).rotation.x = .2;
     solid(box(p, -4, .6, -1.2, 1.8, .12, 1, WOOD)); for (const k of [-.7, .7]) box(p, -4 + k, .3, -1.2, .14, .6, .8, WOOD); box(p, -4.3, .69, -1.2, .6, .05, .45, WHITE); cyl(p, -3.5, .78, -1.1, .1, .24, 0xb8733d, .13, 10);
     solid(box(p, -4, .55, -5, 3.2, 1.1, .8, WOOD)); box(p, -4, 2, -5.1, 2.5, 1.5, .14, 0x16191b); box(p, -4, 2, -5.02, 2.3, 1.3, .02, 0x3f9fae); box(p, -4, 1.65, -5, 2.3, .55, .02, 0x58b552); box(p, -3.4, 2.3, -5, .35, .35, .02, 0xffd15c);
 
     // A cot, a brass lamp, family pictures and a clock.
-    solid(box(p, 5.5, .7, 3.4, 2.6, .3, 3.8, WOOD)); box(p, 5.5, .95, 3.4, 2.4, .26, 3.6, 0xf1e3c2); box(p, 5.5, 1.02, 4.1, 2.44, .2, 2, 0x8d3fa8); box(p, 5.5, 1.18, 2, 1.7, .24, .7, WHITE); box(p, 5.5, 1.15, 1.5, 2.6, 1.3, .14, WOOD);
+    seat(this.seats, p, 4.5, 1.09, 3.6, -Math.PI / 2, 1); solid(box(p, 5.5, .7, 3.4, 2.6, .3, 3.8, WOOD)); box(p, 5.5, .95, 3.4, 2.4, .26, 3.6, 0xf1e3c2); box(p, 5.5, 1.02, 4.1, 2.44, .2, 2, 0x8d3fa8); box(p, 5.5, 1.18, 2, 1.7, .24, .7, WHITE); box(p, 5.5, 1.15, 1.5, 2.6, 1.3, .14, WOOD);
     solid(cyl(p, -2.5, .1, 4.6, .4, .2, GOLD, .34, 14), 'post'); solid(cyl(p, -2.5, .95, 4.6, .07, 1.6, GOLD, .07, 8), 'post'); cyl(p, -2.5, 1.75, 4.6, .12, .16, GOLD, .36, 14); cyl(p, -2.5, 2, 4.6, .05, .4, GOLD, .02, 8); for (let i = 0; i < 5; i++) ball(p, -2.5 + Math.cos(i * 1.257) * .3, 1.92, 4.6 + Math.sin(i * 1.257) * .3, .06, 0xffb63a);
     for (const [k, a, b] of [[1.6, 0xb32d4e, 0xd8a72c], [3.2, 0x2c5f9e, 0x2c8c74]]) { flat(p, 'left', k, 3, 1.1, 1.3, WOOD); flat(p, 'left', k, 3, .9, 1.1, WHITE, .04); for (const [s, c] of [[-.2, a], [.2, b]]) { flat(p, 'left', k + s, 2.75, .32, .5, c, .06); flat(p, 'left', k + s, 3.15, .22, .24, 0xb87a50, .06); } }
     flat(p, 'right', -2.2, 3.5, .9, .9, WOOD); flat(p, 'right', -2.2, 3.5, .74, .74, WHITE, .04); flat(p, 'right', -2.2, 3.62, .06, .28, 0x23282c, .06); flat(p, 'right', -2.12, 3.5, .22, .06, 0x23282c, .06);
@@ -109,20 +109,20 @@ export class Home {
   near() {
     if (this.meal) return null;
     const { x, z } = this.walker, f = Math.hypot(x - FRIDGE.x, z - (FRIDGE.z + 1.5)), d = Math.hypot(x - DOOR.x, z - (DOOR.z - .8));
-    return f < 1.9 ? { id: 'fridge', d: f, label: 'home.fridge' } : d < 1.7 ? { id: 'out', d, label: 'home.out' } : null;
+    return f < 1.9 ? { id: 'fridge', d: f, label: 'home.fridge' } : d < 1.7 ? { id: 'out', d, label: 'home.out' } : seatNear(this.seats, x, z);
   }
   eat(id, hero) {
     this.stop(); this.eaten.add(id); this.foods[id].visible = false;
-    const item = food(id), hand = hero.hand(); item.position.set(0, -1.1, .3); item.rotation.x = 1.9; hand.add(item);
-    this.meal = { id, item, hand, t: 0, bites: 0, drink: !!FOODS[id].drink };
+    const item = food(id); item.position.set(0, -.62, .22); item.rotation.x = 1.9; hero.palm().add(item);
+    this.meal = { id, item, hero, t: 0, bites: 0, drink: !!FOODS[id].drink };
   }
-  stop() { if (this.meal) { this.meal.hand.rotation.z = 0; this.meal.item.removeFromParent(); this.meal.item.traverse(m => m.geometry?.dispose()); this.meal = null; } }
+  stop() { if (this.meal) { this.meal.item.removeFromParent(); this.meal.item.traverse(m => m.geometry?.dispose()); this.meal = null; } }
   // Returns 'bite' for each mouthful and 'done' at the end.
   update(dt) {
     this.open += ((this.wide ? 1 : 0) - this.open) * Math.min(1, dt * 7); this.hinge.rotation.y = -this.open * 1.9;
     const m = this.meal; if (!m) return;
     m.t += dt; const up = Math.min(1, m.t * 3) * (m.t > 2.7 ? Math.max(0, 1 - (m.t - 2.7) * 3) : 1);
-    m.hand.rotation.x = -up * (1.95 + Math.max(0, Math.sin(m.t * 7.5 - 1)) * .25); m.hand.rotation.z = up * .6;
+    const near = Math.max(0, Math.sin(m.t * 7.5 - 1)); m.hero.reach(-1, -.2, 2.2 + near * .22, .92 - near * .16, up);
     if (m.t > 3.05) { this.stop(); return 'done'; }
     if (m.bites < 3 && m.t > .55 + m.bites * .8) { m.bites++; if (!m.drink) { m.item.scale.setScalar(1 - m.bites * .28); if (m.bites === 3) m.item.visible = false; } return 'bite'; }
   }
