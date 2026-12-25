@@ -13,7 +13,11 @@ export const VILLAGERS = {
   vasu: { look: { shirt: 0x2f7fb8, mundu: true, skin: 0x7a4a2c }, x: 27, z: -49.3, turn: 2.9 },
   paru: { look: { shirt: 0xfafafa, sari: 0xf8efd8, skin: 0xb87a50 }, x: -6.8, z: -79.5, turn: 1.4 },
   thoma: { look: { shirt: 0xfafafa, mundu: true, skin: 0x8f5a38, extra: 'thorthu' }, x: -7.4, z: 77.6, turn: 2.6 },
-  mariamma: { look: { shirt: 0x2f7fb8, sari: 0xf0d27a, skin: 0xb87a50 }, x: 11, z: 77.6, turn: 3.4 }
+  mariamma: { look: { shirt: 0x2f7fb8, sari: 0xf0d27a, skin: 0xb87a50 }, x: 11, z: 77.6, turn: 3.4 },
+  appu: { look: { shirt: 0x3a8f5a, pants: 0x24507d, skin: 0x8f5a38, face: 'none' }, x: 2.5, z: 78.6, turn: 3, small: true },
+  chandran: { look: { shirt: 0x7a3f9e, mundu: true, skin: 0x7a4a2c, extra: 'thorthu' }, x: -45, z: -133, turn: 1.6 },
+  krishnan: { look: { shirt: 0xfafafa, mundu: true, skin: 0x8f5a38 }, x: 16, z: -132, turn: -1.4 },
+  devaki: { look: { shirt: 0xa3231c, sari: 0xf8efd8, skin: 0xb87a50 }, x: -12.5, z: -183.5, turn: 1.2 }
 };
 
 // Kinds: count (do something n times), meet (talk to people), collect (pick things up).
@@ -29,7 +33,11 @@ export const MISSIONS = [
   { id: 'tour', from: 'vasu', kind: 'count', event: 'places', n: 6, coins: 50 },
   { id: 'lamps', from: 'paru', kind: 'collect', item: 'lamp', coins: 80, level: 2, spots: [[-6.4, 31], [6.4, 30], [-6.4, -24.5], [6.6, -36.5], [-6.4, -71], [6.6, -80]] },
   { id: 'race', from: 'thoma', kind: 'count', event: 'race', n: 1, coins: 80, at: [-10, 87.6] },
-  { id: 'fish', from: 'mariamma', kind: 'count', event: 'fish', n: 3, coins: 60, at: [14, 90.6] }
+  { id: 'fish', from: 'mariamma', kind: 'count', event: 'fish', n: 3, coins: 60, at: [14, 90.6] },
+  { id: 'coconuts', from: 'appu', kind: 'collect', item: 'coconut', coins: 60, spots: [[-20, 88], [2, 91], [24, 90], [44, 99], [-3, 103]] },
+  { id: 'shells', from: 'chandran', kind: 'collect', item: 'shell', coins: 50, spots: [[-40, -122], [-59, -118], [-63, -130], [-61, -150], [-44, -158], [-55, -164]] },
+  { id: 'feed', from: 'krishnan', kind: 'count', event: 'feed', n: 5, coins: 60 },
+  { id: 'kudam', from: 'devaki', kind: 'count', event: 'kudam', n: 1, coins: 80, at: [-9, -186] }
 ];
 const byId = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
 

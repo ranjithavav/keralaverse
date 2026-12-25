@@ -1,7 +1,7 @@
 const S = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export default {
   ui: {
-    voices: 'Malayalam voices:', credit: 'Developed by Ranjith A V',
+    voices: 'Voices:', credit: 'Developed by Ranjith A V',
     intro: 'Meet the people of Payyur, help them with missions, drive the auto, serve tea and make an Onam pookalam.',
     play: 'Play', character: 'Your character', language: 'Language', menu: 'Menu', map: 'Map', game: 'KeralaVerse game',
     progress: 'Level {level}, {coins} coins, {done} of {all} missions done',
@@ -13,6 +13,8 @@ export default {
     stopMenu: 'Stop before you open the menu', stopMissions: 'Stop before you open the missions', stopOut: 'Stop before you get out', noRoom: 'There is no room to get out here', back: 'Back on the road',
     welcome: 'Welcome to Alappuzha! Race a boat or go fishing',
     found: 'Found: {place} ({n} of {all} places)', foundAll: 'You found every place in Payyur',
+    install: 'Install app', installHow: 'Tap Share, then Add to Home Screen',
+    inAnakotta: 'Welcome to Guruvayoor Anakotta! Feed and bathe the elephants', inChavakkad: 'Welcome to Chavakkad Beach! Go for a swim', inPooram: 'Welcome to Thrissur Pooram! Join the umbrella contest', swim: 'You are swimming. Move to the edge to climb out',
     no3d: 'This browser cannot show 3D graphics. Try an up-to-date Chrome, Edge, Firefox or Safari.', graphics: 'The graphics stopped. Reload the page to continue.', crash: 'The game could not start. Reload the page to try again.',
     clock: ({ h, m, wet, night }) => `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}, ${wet ? 'rain' : night ? 'night' : 'clear'}`
   },
@@ -62,6 +64,11 @@ export default {
     watch: 'Watch the red float', bite: 'A bite! Pull now!', early: 'Too early. The fish swam away', lost: 'Too late. The fish got away', caught: 'You caught a {fish}! {n} coins', slipper: 'Oh no, an old slipper!',
     names: { mathi: 'sardine', chemmeen: 'prawn', karimeen: 'karimeen', slipper: 'slipper' }
   },
+  ana: { take: 'Take palm leaves', taken: 'You have {n} bundles of leaves. Feed the elephants', feed: 'Feed the elephant', fed: 'Yum! {n} coins. {left} bundles left', wash: 'Bathe the elephant', washed: 'A happy, clean elephant! {n} coins' },
+  pooram: {
+    join: 'Join umbrella contest', fire: 'Light fireworks', lit: 'Look up at the sky!', title: 'Umbrella contest', how: 'Raise the same colour as the other side', score: 'Score {n}, round {round} of {all}', raise: 'Raise {colour}!', good: 'The crowd cheers!', bad: 'Wrong colour', late: 'Too slow',
+    won: 'You won: {n} of {all}!', lost: '{n} of {all}', prize: 'You get {n} coins', more: 'You get {n} coins. Match {need} to win', colours: { red: 'Red', yellow: 'Yellow', green: 'Green', blue: 'Blue' }
+  },
   mall: {
     in: 'Go shopping', have: 'Your coins:', buy: '{n} coins', wear: 'Wear', off: 'Take off', leave: 'Leave the mall', pick: 'What would you like to buy?', bought: 'You bought: {item}. You are wearing it now.', short: 'You need {n} more coins', mine: 'From the malls',
     items: { hat: 'Straw hat', sunglasses: 'Sunglasses', chain: 'Gold chain', bag: 'School bag', headphones: 'Headphones', balloon: 'Balloon', scarf: 'Scarf', stars: 'Star glasses', crown: 'Crown', garland: 'Flower garland', umbrella: 'Umbrella', wings: 'Butterfly wings' }
@@ -84,15 +91,16 @@ export default {
   },
   menu: { chaya: 'chaya', black: 'black tea', snack: 'pazhampori' },
   places: { 'Chaya kada': 'Chaya kada', 'Bus stop': 'Bus stop', 'Paddy fields': 'Paddy fields', 'Vegetable shop': 'Vegetable shop', 'Textile shop': 'Textile shop', Pond: 'Pond' },
-  stops: { chaya: 'the chaya kada', bus: 'the bus stop', vegetable: 'the vegetable shop', textile: 'the textile shop', north: 'the north houses', pond: 'the pond', school: 'the school', paddy: 'the paddy fields', south: 'the south lane', east: 'the east houses', shops: 'the Greenstar shops', kaders: 'Kaders Mall', shoba: 'Shoba Mall', hilight: 'Hi Light Mall', alappuzha: 'Alappuzha' },
+  stops: { chaya: 'the chaya kada', bus: 'the bus stop', vegetable: 'the vegetable shop', textile: 'the textile shop', north: 'the north houses', pond: 'the pond', school: 'the school', paddy: 'the paddy fields', south: 'the south lane', east: 'the east houses', shops: 'the Greenstar shops', kaders: 'Kaders Mall', shoba: 'Shoba Mall', hilight: 'Hi Light Mall', alappuzha: 'Alappuzha', anakotta: 'Anakotta', chavakkad: 'Chavakkad Beach', pooram: 'Thrissur Pooram' },
   names: {
-    raman: 'Raman', suresh: 'Suresh', gopi: 'Gopi', unni: 'Unni', kuttan: 'Kuttan', leela: 'Leela', sarasu: 'Sarasu', ammini: 'Ammini', vasu: 'Vasu', paru: 'Paru', thoma: 'Thoma', mariamma: 'Mariamma',
+    raman: 'Raman', suresh: 'Suresh', gopi: 'Gopi', unni: 'Unni', kuttan: 'Kuttan', leela: 'Leela', sarasu: 'Sarasu', ammini: 'Ammini', vasu: 'Vasu', paru: 'Paru', thoma: 'Thoma', mariamma: 'Mariamma', appu: 'Appu', chandran: 'Chandran', krishnan: 'Krishnan', devaki: 'Devaki',
     Anu: 'Anu', Joseph: 'Joseph', Fathima: 'Fathima', Biju: 'Biju', Meera: 'Meera', Rahul: 'Rahul', Lakshmi: 'Lakshmi', Hari: 'Hari'
   },
   chat: {
     raman: 'I have sold tea on this road for thirty years.', suresh: 'The bus goes round the village all day. Mind the road.', gopi: 'So many letters, and only two legs.', unni: 'Can you jump over the wall? I tried. You cannot.', kuttan: 'Good rain means good rice.',
     leela: 'Every child in Payyur comes to this school.', sarasu: 'Fresh tomatoes today, picked this morning.', ammini: 'Everyone wants new clothes before Onam.', vasu: 'Sit by the pond a while. It is good for you.', paru: 'I am eighty, and I still sweep my own yard.',
-    thoma: 'When the boat songs start, my hands begin to row.', mariamma: 'The karimeen here is the best in Kerala.'
+    thoma: 'When the boat songs start, my hands begin to row.', mariamma: 'The karimeen here is the best in Kerala.',
+    appu: 'I can swim faster than a fish. Almost.', chandran: 'The sea gives us everything. We only have to wake up early.', krishnan: 'An elephant never forgets a friend.', devaki: 'My heart beats with the drums every Pooram.'
   },
   story: {
     rush: { title: 'Morning rush', goal: 'Serve 5 customers at the chaya kada', ask: 'My hands are tired today. Could you serve 5 customers for me?', wait: 'The customers are waiting at the counter.', thanks: 'They all went away smiling. Thank you.' },
@@ -106,7 +114,11 @@ export default {
     tour: { title: 'See the village', goal: 'Find all 6 places in Payyur', ask: 'Have you seen all of Payyur? Find all 6 places, then come and tell me about them.', wait: 'The shops, the bus stop, the fields and this pond. Have you seen them all?', thanks: 'Now you know Payyur as well as I do.' },
     lamps: { title: 'Light the lamps', goal: 'Light 6 lamps along the road', ask: 'My knees hurt, and the lamps along the main road need lighting. Would you light all 6?', wait: 'The brass lamps stand beside the main road.', thanks: 'Look how the road shines. Bless you, child.' },
     race: { title: 'Boat race', goal: 'Come first or second in the boat race', ask: 'One of my rowers is away today. Will you row in the boat race and come first or second?', wait: 'The boat is waiting at the end of the left pier.', thanks: 'What a race! The whole shore was cheering.' },
-    fish: { title: 'Fish for lunch', goal: 'Catch 3 fish', ask: 'Guests are coming for lunch. Can you catch 3 fish for me?', wait: 'The fish bite best at the end of the pier.', thanks: 'Fresh fish! Now I can make the curry.' }
+    fish: { title: 'Fish for lunch', goal: 'Catch 3 fish', ask: 'Guests are coming for lunch. Can you catch 3 fish for me?', wait: 'The fish bite best at the end of the pier.', thanks: 'Fresh fish! Now I can make the curry.' },
+    coconuts: { title: 'Floating coconuts', goal: 'Swim and collect 5 coconuts', ask: 'My 5 coconuts fell in the water and floated away. Can you swim out and get them?', wait: 'Just walk into the water and swim. They float near the piers.', thanks: 'You swim like a fish! Thank you.' },
+    shells: { title: 'Sea shells', goal: 'Find 6 shells on the beach', ask: 'My daughter wants to make a necklace. Can you find 6 shells on the beach?', wait: 'Walk along the sand. The sea leaves shells everywhere.', thanks: 'So pretty! She will be very happy.' },
+    feed: { title: 'Hungry elephants', goal: 'Feed the elephants 5 times at Anakotta', ask: 'The elephants are hungry. Can you take palm leaves and feed them 5 times?', wait: 'Take leaves from the green pile, then stand in front of an elephant.', thanks: 'Listen, they are thanking you too.' },
+    kudam: { title: 'Umbrella contest', goal: 'Win the umbrella contest at the Pooram', ask: 'Our side needs quick hands for the umbrella contest. Will you join and match 7 colours?', wait: 'Watch the other side, and raise the same colour.', thanks: 'What a show! Our side has never looked so good.' }
   },
   home: {
     in: 'Go inside', out: 'Go outside', fridge: 'Open fridge', title: 'Fridge', choose: 'What would you like?', empty: 'You ate everything! It will be full again next time you visit.', close: 'Close the fridge',

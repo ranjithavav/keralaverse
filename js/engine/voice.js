@@ -1,5 +1,5 @@
-// Voices. Malayalam lines are sound files in voice/ml, made with a computer voice, because few phones have a Malayalam voice.
-// For everything else, the phone or computer reads the words aloud when it has a voice of its own for the language.
+// Voices. Every line is a sound file in voice/en or voice/ml, made with a computer voice, so it sounds the same on every phone.
+// If a file cannot be loaded, the phone or computer reads the words aloud when it has a voice of its own for the language.
 // Otherwise the person speaks in a made-up cartoon voice that follows the length and vowels of the words.
 import { audio } from './sound.js';
 
@@ -25,23 +25,23 @@ export function setVoices(value) { on = value; if (!on) hush(); }
 export const talking = () => performance.now() < until;
 
 const clips = new Map();
-function clip(file, ctx) {
-  if (!clips.has(file)) {
-    const got = fetch(`voice/ml/${file}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => ctx.decodeAudioData(b));
-    got.catch(() => clips.delete(file)); // Try again next time.
-    clips.set(file, got);
+function clip(url, ctx) {
+  if (!clips.has(url)) {
+    const got = fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => ctx.decodeAudioData(b));
+    got.catch(() => clips.delete(url)); // Try again next time.
+    clips.set(url, got);
   }
-  return clips.get(file);
+  return clips.get(url);
 }
 // file: the recording of these words, if there is one.
 export function speak(text, lang, pitch = 1, pace = 1, file = '') {
   const ctx = audio();
-  if (lang !== 'ml' || !file || !on || !ctx) return speakAloud(text, lang, pitch, pace);
+  if (!file || !on || !ctx) return speakAloud(text, lang, pitch, pace);
   hush();
   const mine = turn, instead = () => { if (mine === turn) speakAloud(text, lang, pitch, pace); };
   until = performance.now() + 4000;
   timer = setTimeout(instead, 4000); // Too slow a connection.
-  clip(file, ctx).then(sound => {
+  clip(`voice/${lang}/${file}.mp3`, ctx).then(sound => {
     if (mine !== turn) return;
     clearTimeout(timer);
     const s = ctx.createBufferSource(); s.buffer = sound; s.connect(ctx.destination); s.start(); parts = [s];

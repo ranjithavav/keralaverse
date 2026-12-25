@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { bake, box, cyl } from '../engine/shapes.js';
 import { Character } from '../player/character.js';
+import { waterAt } from '../world/water.js';
 import { MISSIONS, VILLAGERS } from './missions.js';
 
 function badge(text, bg) {
@@ -27,7 +28,7 @@ export class Villagers {
     });
     this.byId = Object.fromEntries(this.all.map(v => [v.id, v]));
     // Things to pick up, one set per mission.
-    this.things = MISSIONS.filter(m => m.kind === 'collect').map(m => ({ m, list: m.spots.map(([x, z]) => { const g = thing(m.item); g.position.set(x, 0, z); g.visible = false; scene.add(g); return g; }) }));
+    this.things = MISSIONS.filter(m => m.kind === 'collect').map(m => ({ m, list: m.spots.map(([x, z]) => { const g = thing(m.item); g.position.set(x, waterAt(x, z) ?? 0, z); g.visible = false; scene.add(g); return g; }) }));
   }
   where = id => { const p = this.byId[id].body.root.position; return { x: p.x, z: p.z }; };
   nearest(x, z) {
@@ -71,6 +72,8 @@ function thing(kind) {
   if (kind === 'marble') p.add(solidBall(.34, 0x2f6fe0, 0, .4, 0));
   if (kind === 'rice') { for (let i = 0; i < 7; i++) { const b = box(p, Math.sin(i) * .16, .65, Math.cos(i * 2) * .16, .14, 1.3, .14, i % 2 ? 0xe5c34f : 0xd1a83a); b.rotation.z = (i - 3) * .09; } box(p, 0, .6, 0, .62, .18, .5, 0x8d5a3b); }
   if (kind === 'flower') { cyl(p, 0, .4, 0, .05, .8, 0x3c9a45); for (let i = 0; i < 5; i++) { const a = i * 1.257; p.add(solidBall(.17, 0xfffdf6, Math.cos(a) * .2, .85, Math.sin(a) * .2)); } p.add(solidBall(.13, 0xf7c92b, 0, .9, 0)); }
+  if (kind === 'coconut') { const c = solidBall(.5, 0x7fa63a, 0, .15, 0); c.scale.y = 1.15; p.add(c); cyl(p, 0, .75, 0, .12, .2, 0x8a6530); }
+  if (kind === 'shell') { for (let i = 0; i < 5; i++) { const b = box(p, (i - 2) * .16, .42 - Math.abs(i - 2) * .06, 0, .15, .62 - Math.abs(i - 2) * .1, .2, i % 2 ? 0xffd9c9 : 0xfffaf0); b.rotation.z = (2 - i) * .22; } cyl(p, 0, .1, 0, .14, .16, 0xe8a58a); }
   if (kind === 'lamp') { cyl(p, 0, .1, 0, .45, .2, 0xe0a526); cyl(p, 0, 1, 0, .09, 1.7, 0xe0a526); cyl(p, 0, 1.85, 0, .18, .18, 0xe0a526, .42); }
   const body = bake(p), ring = new T.Mesh(new T.RingGeometry(.75, 1, 28), new T.MeshBasicMaterial({ color: 0xffc93c, transparent: true, opacity: .75, side: T.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .16;

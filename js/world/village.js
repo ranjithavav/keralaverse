@@ -1,7 +1,11 @@
 import * as T from 'three';
 import { add, bake, box, colliders, cyl, group, solid } from '../engine/shapes.js';
 import { alappuzha, shore } from './alappuzha.js';
-import { BOUNDS, SHORE } from './bounds.js';
+import { anakotta, elephantWalls } from './anakotta.js';
+import { BOUNDS, COAST, SHORE, VILLAGE } from './bounds.js';
+import { chavakkad } from './chavakkad.js';
+import { pooram, pooramWalls } from './pooram.js';
+import { POND } from './water.js';
 import { ONAM, festival } from './onam-ground.js';
 import { LANES } from './roads.js';
 
@@ -12,7 +16,6 @@ export const PLACES = [
 ];
 export const SPAWN = { x: -1.2, z: 10 };
 export const PADDIES = [[20, -1, 21, 15], [28, -19, 22, 15], [20, 17, 21, 15], [41, 28, 14, 22], [40, -82, 16, 18]];
-export const POND = [32, -58, 12, 12];
 // x, z, direction it faces, wall colour, two floors, name on the front, side of the tulsi plant
 export const HOUSES = [
   [-14, 28, 1, 0xdfeee6, false, "Shivani's home"], [-14, 14, 1, 0xf3dfc0, false, "Adhu's home"], [-13.5, -20, 1, C.cream, false, "Ishani's home", -1], [-14, -37, 1, 0xdfeee6, true, '', -1], [-14, -68, 1, 0xf6d9c4, false, '', -1], [-14, -84, 1, C.cream],
@@ -37,8 +40,7 @@ export const MALLS = [
 ];
 // Where people stand to go shopping.
 export const mallDoor = ([x, z, face]) => ({ x: x + face * 7.6, z });
-const WET = [...PADDIES, POND];
-export const isWet = (x, z) => WET.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2);
+export const isMuddy = (x, z) => PADDIES.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2);
 
 let seed = 7;
 const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -336,7 +338,7 @@ export function buildVillage(scene, phone) {
   const p = new T.Group();
   // Ground and road stay separate so their large faces do not join the culling chunks.
   const flat = new T.Group();
-  box(flat, 22, -.55, (SHORE - 188) / 2, 340, 1, SHORE + 188, 0x74b851);
+  box(flat, 22, -.55, (SHORE - 340) / 2, 340, 1, SHORE + 340, 0x74b851);
   LANES.forEach(([x, z, w, d], i) => {
     const y = -.05 - i * .004; // Slightly different heights stop the crossings from flickering.
     box(flat, x, y, z, w, .15, d, 0x5c6063);
@@ -345,11 +347,12 @@ export function buildVillage(scene, phone) {
     for (let k = 5; k < long - 3; k += 5) w < d ? box(flat, x, .035, z - d / 2 + k, .22, .02, 2.4, 0xf4f1e4) : box(flat, x - w / 2 + k, .035, z, 2.4, .02, .22, 0xf4f1e4);
   });
   for (let i = 0; i < 26; i++) {
-    const a = i / 26 * PI * 2, m = add(flat, new T.SphereGeometry(1, 14, 8), i % 2 ? 0x5fa868 : 0x4d9a62, 22 + Math.cos(a) * 128, -5, -26 + Math.sin(a) * 134 + (Math.sin(a) > .5 ? 120 : 0)); // The south stays open for the water.
+    const a = i / 26 * PI * 2, m = add(flat, new T.SphereGeometry(1, 14, 8), i % 2 ? 0x5fa868 : 0x4d9a62, 22 + Math.cos(a) * 128, -5, -26 + Math.sin(a) * 134 + (Math.sin(a) > .5 ? 120 : Math.sin(a) < -.6 ? -136 : 0)); // Room for the water in the south and the festival ground in the north.
     m.scale.set(24, 16 + (i * 7 % 11), 24);
   }
+  for (const z of [-150, -190, -230, -265]) { const m = add(flat, new T.SphereGeometry(1, 14, 8), z % 20 ? 0x5fa868 : 0x4d9a62, 148, -5, z); m.scale.set(24, 20, 24); }
   festival(p, flat, (q, r, c, x, y, z) => add(q, new T.IcosahedronGeometry(r, 1), c, x, y, z));
-  alappuzha(scene, p, flat, { palm, sign });
+  for (const place of [alappuzha, chavakkad, anakotta, pooram]) place(scene, p, flat, { palm, sign, hip });
   const ground = bake(flat);
   ground.children[0].castShadow = false;
   scene.add(ground);
@@ -377,12 +380,10 @@ export function buildVillage(scene, phone) {
   [[-21, -13], [-9, -44], [9.5, -27], [-23, 9], [-22, -3], [-8.5, 36], [74, 2], [-22, -92], [22, -60]].forEach(a => banana(p, ...a));
 
   // Laterite wall around the village. The invisible part is taller, so it cannot be jumped.
-  const { x0, x1, z0, z1 } = BOUNDS, cx = (x0 + x1) / 2, cz = (z0 + SHORE) / 2;
+  const { x0, z0 } = VILLAGE, { x1, z1 } = BOUNDS, cz = (z0 + SHORE) / 2;
   for (const x of [x0, x1]) box(p, x, .7, cz, .7, 1.4, SHORE - z0, C.laterite);
-  for (const z of [z0]) {
-    box(p, (x0 - 5.6) / 2, .7, z, -5.6 - x0, 1.4, .7, C.laterite); box(p, (x1 + 5.6) / 2, .7, z, x1 - 5.6, 1.4, .7, C.laterite);
-    for (let i = 0; i < 8; i++) box(p, -4.9 + i * 1.4, 1.2, z, 1.4, .3, .25, i % 2 ? 0xc8402a : 0xfafafa);
-  }
+  // The road north goes through a gap in the wall.
+  solid(box(p, (x0 - 5.6) / 2, .7, z0, -5.6 - x0, 1.4, .7, C.laterite), 'post'); solid(box(p, (x1 + 5.6) / 2, .7, z0, x1 - 5.6, 1.4, .7, C.laterite), 'post');
 
   for (const t of TEMPLES) temple(scene, p, ...t);
   for (const [x, z] of [[38, -54], [38.6, -62], [48.4, -47.6], [48.4, -65], [44, -65]]) palm(p, x, z, 7.5);
@@ -406,7 +407,7 @@ export function buildVillage(scene, phone) {
 
   // Street lamps: a post, a glass that glows at night, and a pool of light on the ground.
   const spots = [];
-  for (const [x, z, dx, dz] of [[-6, 22, 1, 0], [6, 4, -1, 0], [-6, -27, 1, 0], [6, -45.5, -1, 0], [-6, -62, 1, 0], [6, -76, -1, 0], [-6, -92, 1, 0], [18, 40.8, 0, 1], [38, 50.4, 0, -1], [30, -37.4, 0, -1], [59, 20, -1, 0], [59, -28, -1, 0], [59, -56, -1, 0], [59, -84, -1, 0], [6.2, 58, -1, 0], [-9.5, 72, 1, 0], [10.4, 72, -1, 0]]) {
+  for (const [x, z, dx, dz] of [[-6, 22, 1, 0], [6, 4, -1, 0], [-6, -27, 1, 0], [6, -45.5, -1, 0], [-6, -62, 1, 0], [6, -76, -1, 0], [-6, -92, 1, 0], [18, 40.8, 0, 1], [38, 50.4, 0, -1], [30, -37.4, 0, -1], [59, 20, -1, 0], [59, -28, -1, 0], [59, -56, -1, 0], [59, -84, -1, 0], [6.2, 58, -1, 0], [-9.5, 72, 1, 0], [10.4, 72, -1, 0], [-6, -122, 1, 0], [6, -152, -1, 0], [-20, -134.6, 0, -1], [-44, -145.4, 0, 1], [-6, -168, 1, 0], [-13, -183, 0, -1], [13, -183, 0, -1]]) {
     solid(cyl(p, x, 2.8, z, .12, 5.6, 0x3a4a44, .09, 7), 'post');
     box(p, x + dx * .7, 5.5, z + dz * .7, Math.abs(dx) * 1.5 + .1, .1, Math.abs(dz) * 1.5 + .1, 0x3a4a44);
     box(p, x + dx * 1.35, 5.32, z + dz * 1.35, .5, .26, .5, LAMP);
@@ -417,8 +418,9 @@ export function buildVillage(scene, phone) {
   spots.forEach(([x, z], i) => disc.setMatrixAt(i, new T.Matrix4().makeTranslation(x, .09, z)));
   scene.add(disc);
 
-  const solids = colliders(p), wall = (ax, az, bx, bz) => solids.push({ min: new T.Vector3(ax, -1, az), max: new T.Vector3(bx, 60, bz), camera: false });
-  wall(x0 - 3, z0, x0 + .4, z1); wall(x1 - .4, z0, x1 + 3, z1); wall(x0, z0 - 3, x1, z0 + .4); wall(x0, z1 - .4, x1, z1 + 3); shore(wall);
+  const solids = colliders(p), wall = (ax, az, bx, bz, auto = false) => solids.push({ min: new T.Vector3(ax, -3, az), max: new T.Vector3(bx, 60, bz), camera: false, auto }), far = BOUNDS.z0, west = BOUNDS.x0;
+  wall(x0 - 3, z0, x0 + .4, z1); wall(x1 - .4, far, x1 + 3, z1); wall(x0, z1 - .4, x1, z1 + 3); wall(west - 3, z0, x0, z0 + 3); wall(west - 3, far, west + .4, z0); wall(west, far - 3, x1, far + .4);
+  shore(wall); wall(COAST - .6, far, COAST, z0, true); elephantWalls(wall); pooramWalls(wall);
   const glow = new T.MeshBasicMaterial(), glass = m => m.userData.color === GLASS || m.userData.color === LAMP;
   const lit = bake(p, 0, glass, glow);
   lit.children[0].castShadow = lit.children[0].receiveShadow = false;

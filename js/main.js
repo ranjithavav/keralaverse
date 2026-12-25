@@ -3,11 +3,14 @@ import { Input } from './engine/input.js';
 import { Walker, clearPath } from './engine/physics.js';
 import * as sound from './engine/sound.js';
 import { hush, setVoices, speak, talking as speaking } from './engine/voice.js';
+import './install.js';
 import { AutoJob, PEOPLE } from './game/autojob.js';
 import { MiniMap } from './game/map.js';
 import { MISSIONS, Missions, VILLAGERS, levelOf, xpFor } from './game/missions.js';
 import { Onam } from './game/onam-view.js';
 import { ITEMS, SOLD, putOn } from './game/items.js';
+import { Elephants } from './game/elephants.js';
+import { Pooram } from './game/pooram-view.js';
 import { Backwater, boatOf } from './game/backwater-view.js';
 import { TeaShop } from './game/teashop.js';
 import { TeaShopView } from './game/teashop-view.js';
@@ -20,10 +23,15 @@ import { Character } from './player/character.js';
 import { CHOICES, COLOR, SKIN, surprise, tidy, wear } from './player/look.js';
 import { load, save, startOver } from './storage.js';
 import { GATE, JETTY, ROD } from './world/alappuzha.js';
+import { YARD } from './world/anakotta.js';
+import { VILLAGE } from './world/bounds.js';
+import { BEACH, Waves } from './world/chavakkad.js';
+import { GROUND } from './world/pooram.js';
+import { bed, waterAt } from './world/water.js';
 import { Sky } from './world/sky.js';
 import { Buses } from './world/traffic.js';
 import { FOODS, Home, ROOM, doorOf } from './world/home.js';
-import { HOUSES, MALLS, PLACES, SPAWN, buildVillage, bus, isWet, mallDoor } from './world/village.js';
+import { HOUSES, MALLS, PLACES, SPAWN, buildVillage, bus, isMuddy, mallDoor } from './world/village.js';
 
 const $ = id => document.getElementById(id), play = $('play'), canvas = $('game');
 // Where the character stands while you choose a look, and the order of the choices.
@@ -48,7 +56,7 @@ function start() {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(55, 1, .2, 260);
   const { solids, glow, pools } = buildVillage(scene, phone), sky = new Sky(scene, glow, pools, phone, data.hour);
   const missions = new Missions(data, missionEvent), people = new Villagers(scene, solids, missions), buses = new Buses(scene, solids, bus);
-  const body = new Walker(solids, SPAWN.x, SPAWN.z);
+  const body = new Walker(solids, SPAWN.x, SPAWN.z); body.ground = bed;
   let hero = new Character(wear(data.look));
   scene.add(hero.root);
   const home = new Home(scene);
@@ -153,6 +161,7 @@ function start() {
     if (riding) return Math.abs(riding.speed) < .5 ? { id: 'off', label: 'bus.off' } : null;
     if (lifted) return Math.abs(auto.speed) < 1.5 ? { id: 'down', label: 'ui.out' } : null;
     if (driving || !body.grounded) return null;
+    if (swimming) return job.state === 'ride' ? null : herd.near(body.x, body.z, true);
     const p = people.nearest(body.x, body.z), list = [];
     if (p) list.push({ id: 'person', d: p.d, v: p.v, label: 'ui.talk' });
     if (nearAuto()) {
@@ -166,6 +175,7 @@ function start() {
       const b = buses.nearest(body.x, body.z); if (b.d < 2.8 && b.b.speed < .5) list.push({ id: 'bus', d: b.d, b: b.b, label: 'bus.on' });
       for (const [id, at] of [['race', JETTY], ['fish', ROD]]) { const d = Math.hypot(body.x - at.x, body.z - at.z); if (d < 3.2) list.push({ id, d, label: `water.${id}In` }); }
       MALLS.forEach((m, i) => { const d = mallDoor(m), gap = Math.hypot(body.x - d.x, body.z - d.z); if (gap < 4) list.push({ id: 'mall', d: gap, i, label: 'mall.in' }); });
+      for (const n of [herd.near(body.x, body.z), pooram.near(body.x, body.z)]) if (n) list.push(n);
     }
     return list.sort((a, b) => a.d - b.d)[0] ?? null;
   }
@@ -273,7 +283,7 @@ function start() {
   const pause = on => { input.enabled = !on; if (on) { input.reset(); input.usedJump(); speed = 0; } };
   // Everyone has their own voice. Friends get theirs from their made-up name.
   const VOICE = { raman: [.85], suresh: [1], gopi: [1.08], unni: [1.75, 1.08], kuttan: [.9, .95], leela: [1.45], sarasu: [1.35, 1.05], ammini: [1.55], vasu: [.75, .85], paru: [1.25, .82],
-    Anu: [1.5], Joseph: [.9], Fathima: [1.4], Biju: [1.05], Meera: [1.6], Rahul: [1.12], Lakshmi: [1.3, .95], Hari: [.98], thoma: [.8, .95], mariamma: [1.35] };
+    Anu: [1.5], Joseph: [.9], Fathima: [1.4], Biju: [1.05], Meera: [1.6], Rahul: [1.12], Lakshmi: [1.3, .95], Hari: [.98], thoma: [.8, .95], mariamma: [1.35], appu: [1.7, 1.05], chandran: [.85], krishnan: [.95, .95], devaki: [1.35] };
   const RECORDED = { Anu: 'w1', Meera: 'w1', Fathima: 'w2', Lakshmi: 'w2', Joseph: 'm1', Rahul: 'm1', Biju: 'm2', Hari: 'm2' };
   const say = (text, who, line) => {
     const n = [...String(who)].reduce((n, c) => n + c.charCodeAt(0), 0);
@@ -443,7 +453,7 @@ function start() {
   let onam, sent = -1;
   const friends = new Friends({
     scene, data, keep, toast, sound, say, play: () => { $('friends').hidden = true; closeMenu(); }, aboard: () => !!riding, auto, boat: boatOf, water, driving: () => driving, lifted: () => lifted, seat: (x, z, id) => buses.seat(buses.nearest(x, z).b, id),
-    state: () => water.mode === 'race' ? [...water.state(), MODES.row] : lifted ? [auto.x, 0, auto.z, auto.heading, 0, MODES.back] : driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : riding ? [riding.x, 1, riding.z, riding.root.rotation.y, 0, MODES.ride] : [body.x, body.y, body.z, inside ? Math.PI / 2 * inside[2] : heading, playing && !inside ? speed : 0, working || crafting || water.mode ? MODES.work : playing ? MODES.walk : MODES.menu],
+    state: () => water.mode === 'race' ? [...water.state(), MODES.row] : lifted ? [auto.x, 0, auto.z, auto.heading, 0, MODES.back] : driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : riding ? [riding.x, 1, riding.z, riding.root.rotation.y, 0, MODES.ride] : [body.x, body.y, body.z, inside ? Math.PI / 2 * inside[2] : heading, playing && !inside ? speed : 0, working || crafting || water.mode ? MODES.work : playing ? swimming ? MODES.swim : MODES.walk : MODES.menu],
     world: () => { const { hour, wet, raining, left } = away ?? sky; return { hour, wet, raining, left, buses: buses.all.map(b => b.s), auto: [auto.x, auto.z, auto.heading].map(v => Math.round(v * 100) / 100) }; },
     race: all => water.news(all), onam: () => onam, contest: all => { const c = onam.contest; if (!all && c.version === sent) return; sent = c.version; return c.pack(); },
     setWorld: ({ hour, wet, raining, left, buses: at, auto: [x, z, turn] }) => {
@@ -460,11 +470,17 @@ function start() {
     enter(seat) { crafting = true; pause(true); friends.menu(false); $('act').hidden = $('job').hidden = true; $('toast').classList.remove('on'); Object.assign(body, { x: seat.x, y: 0, z: seat.z, vy: 0, grounded: true }); viewY = 0; heading = seat.turn; },
     leave() { crafting = false; pause(false); input.actions.clear(); shown = 3; yaw = -Math.PI / 2; resize(); }
   });
+  const herd = new Elephants(scene, { sound, toast: (key, vars) => toast(t(key, vars)), earn, count: event => missions.count(event) }), waves = new Waves(scene);
+  const pooram = new Pooram({
+    scene, sound, toast, count: event => missions.count(event), earn, lookUp() { pitch = -.15; yaw = 0; },
+    enter() { crafting = true; pause(true); friends.menu(false); document.body.classList.add('working'); $('act').hidden = $('job').hidden = true; $('toast').classList.remove('on'); },
+    leave() { crafting = false; document.body.classList.remove('working'); pause(false); input.actions.clear(); shown = 3; }
+  });
   function openFriends() { $('start').hidden = true; $('friends').hidden = false; $('friends').scrollTop = 0; friends.paint(); }
   $('friends-open').addEventListener('click', openFriends);
   $('f-close').addEventListener('click', () => { $('friends').hidden = true; $('start').hidden = false; });
 
-  const nearAuto = () => !driving && !lifted && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
+  const nearAuto = () => !swimming && !driving && !lifted && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
   function use() {
     if (inside) { const n = near()?.id; if (n === 'fridge') openFridge(); else if (n === 'out') goOut(); return; }
     if (riding) { if (near()) getOff(); return; }
@@ -481,6 +497,8 @@ function start() {
     else if (near()?.id === 'bus') return getOn(near().b);
     else if (near()?.id === 'mall') return goShopping(near().i);
     else if (near()?.id === 'race' || near()?.id === 'fish') return water.start(near().id);
+    else if (['leaves', 'feed', 'wash'].includes(near()?.id)) { herd.use(near()); return; }
+    else if (['kudam', 'fire'].includes(near()?.id)) return pooram.use(near());
     else if (near()?.id === 'lift') { lifted = true; speed = 0; auto.shell.add(hero.root); hero.sit(); sound.board(); toast(t('ride.hint')); }
     else if (near()?.id === 'auto') {
       driving = true; auto.unpark(); job.start();
@@ -504,7 +522,7 @@ function start() {
 
   function hud() {
     const at = driving ? auto : { x: body.x, z: body.z, heading }, on = job.state !== 'off', unseen = PLACES.filter(p => !found.has(p)).sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
-    const goal = missions.target(at.x, at.z, people.where) ?? (missions.mission?.event === 'trip' && !driving ? auto : missions.mission?.event === 'places' ? unseen : null) ?? null;
+    const goal = missions.target(at.x, at.z, people.where) ?? (missions.mission?.event === 'feed' ? herd.goal(at.x, at.z) : null) ?? (missions.mission?.event === 'trip' && !driving ? auto : missions.mission?.event === 'places' ? unseen : null) ?? null;
     map.draw(at.x, at.z, at.heading, on && job.path, on && job.stop, goal, friends.where());
     $('sky').textContent = away ? Object.assign(Object.create(sky), away).label : sky.label;
     $('act').hidden = !(driving ? Math.abs(auto.speed) < 2 : near());
@@ -549,7 +567,10 @@ function start() {
     $('bar').firstElementChild.style.width = `${Math.max(0, job.time / job.limit) * 100}%`;
   }
 
-  const outside = body; let south = false;
+  const outside = body; let area = '', swimming = false, strokeAt = 0, told = false;
+  // The places with a greeting of their own.
+  const areaAt = (x, z) => z > GATE ? 'welcome' : z < GROUND ? 'inPooram' : z > VILLAGE.z0 ? '' : x < BEACH ? 'inChavakkad' : x > YARD.x0 ? 'inAnakotta' : '';
+  const ripple = new T.Mesh(new T.RingGeometry(.8, 1, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); ripple.visible = false; scene.add(ripple);
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(scale);
@@ -563,7 +584,9 @@ function start() {
 
   function walk(d, amount, dt, body = outside) {
     let target = amount * (d.run ? 12 : 7);
-    if (isWet(body.x, body.z) && body.y < .3) target *= .55;
+    const level = body === outside ? waterAt(body.x, body.z) : null, was = swimming; swimming = level !== null && body.y < level - .4;
+    if (swimming) target *= .62; else if (body === outside && isMuddy(body.x, body.z) && body.y < .3) target *= .55;
+    if (swimming && !was) { sound.splash(); if (!told) { told = true; toast(t('ui.swim')); } }
     speed += (target - speed) * Math.min(1, dt * 12);
     if (amount > .05) {
       const wanted = yaw + Math.PI + Math.atan2(-d.x, d.y);
@@ -573,6 +596,11 @@ function start() {
     body.move(Math.sin(heading) * speed, Math.cos(heading) * speed, dt);
 
     viewY += (body.y - viewY) * (body.grounded ? Math.min(1, dt * 18) : 1);
+    ripple.visible = swimming;
+    if (swimming) {
+      hero.swim(body.x, body.z, level, heading, speed, dt); strokeAt -= speed * dt; if (strokeAt < 0) { strokeAt = 4.5; sound.paddle(); }
+      const k = performance.now() / 1400 % 1; ripple.position.set(body.x, level + .03, body.z); ripple.scale.setScalar(1 + k * 1.6); ripple.material.opacity = (1 - k) * .55; return;
+    }
     hero.root.position.set(body.x, viewY, body.z);
     hero.root.rotation.y = heading;
     hero.animate(speed, body.grounded, dt);
@@ -593,8 +621,8 @@ function start() {
     const row = water.mode === 'race';
     friends.update(dt, row ? { x: water.at.x - 5.6, z: water.at.z, top: 4.4 } : inside && playing ? { x: ROOM.x + home.walker.x, z: ROOM.z + home.walker.z, top: home.walker.y + 4.2 } : { x: body.x, z: body.z, top: driving ? 5.4 : lifted ? 6.4 : riding ? 4.1 : body.y + 4.2 });
     share(dt);
-    onam.update(dt, sky.night); water.tick(dt);
-    sound.ambience({ wet: sky.wet, night: sky.night, speed: riding ? riding.speed : auto.speed, driving: (driving || lifted || !!riding) && playing });
+    onam.update(dt, sky.night); water.tick(dt); herd.update(dt, seen.x, seen.z); pooram.update(dt, seen.x, seen.z, sky.night); if (seen.z < VILLAGE.z0 + 90) waves.update(dt);
+    sound.ambience({ wet: sky.wet, night: sky.night, coast: playing && !inside && body.z < VILLAGE.z0 + 25 ? Math.max(0, 1 - Math.max(0, body.x + 66) / 45) : 0, drums: playing && !inside ? pooram.level : 0, speed: riding ? riding.speed : auto.speed, driving: (driving || lifted || !!riding) && playing });
   }
 
   function update(dt, time) {
@@ -609,12 +637,12 @@ function start() {
     if (water.mode) return water.update(dt);
     if (crafting) {
       hero.root.visible = true; hero.root.position.set(body.x, 0, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt);
-      return onam.aim(camera);
+      return (pooram.on ? pooram : onam).aim(camera);
     }
     if (!playing) {
       hero.root.visible = !model;
       if (riding) facing = settled().heading;
-      else if (!driving && !lifted) { hero.root.position.set(body.x, body.y, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt); }
+      else if (!driving && !lifted) { if (swimming) hero.swim(body.x, body.z, waterAt(body.x, body.z) ?? 0, heading, 0, dt); else { hero.root.position.set(body.x, body.y, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt); } }
       return menuView(dt, time);
     }
     const look = input.look(), d = input.direction(), amount = playing ? Math.min(1, Math.hypot(d.x, d.y)) : 0;
@@ -648,8 +676,7 @@ function start() {
     camera.lookAt(from);
     hero.root.visible = driving || lifted || shown > 1.6;
 
-    // Crossing the gate of Alappuzha.
-    if (body.z > GATE !== south) { south = !south; if (south && playing) toast(t('ui.welcome')); }
+    const here = areaAt(body.x, body.z); if (here !== area) { area = here; if (area && playing) toast(t(`ui.${area}`)); }
     if (playing) for (const p of PLACES) if (!found.has(p) && Math.hypot(body.x - p.x, body.z - p.z) < p.r) {
       found.add(p);
       keep(); missions.count('places');
@@ -721,7 +748,7 @@ function start() {
     document.addEventListener('fullscreenchange', words);
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { water, pilot: () => pilot, lifted: () => lifted, friends, onam, home, indoors: () => inside, riding: () => riding, buying: () => buying, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { water, herd, pooram, swimming: () => swimming, pilot: () => pilot, lifted: () => lifted, friends, onam, home, indoors: () => inside, riding: () => riding, buying: () => buying, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
 // The village signs are painted once, so the Malayalam font has to be here first. Slow connections go ahead without it.

@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <!-- Only these places may supply code or be contacted. After changing a script inside this page, update its sha256 here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-xM+xVEnn8yNWV+Anhpsj/gg+f8igUawt6u1TymTQLmk=' 'sha256-uzR/iMYolmUO/wJf6hDoGg9cHK7qD6d16Th3cSIXzOY=' https://cdn.jsdelivr.net/npm/three@0.170.0/ https://cdn.jsdelivr.net/npm/peerjs@1.5.5/; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-xM+xVEnn8yNWV+Anhpsj/gg+f8igUawt6u1TymTQLmk=' 'sha256-uzR/iMYolmUO/wJf6hDoGg9cHK7qD6d16Th3cSIXzOY=' https://cdn.jsdelivr.net/npm/three@0.170.0/ https://cdn.jsdelivr.net/npm/peerjs@1.5.5/; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource/; img-src 'self' data: blob:; manifest-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#12352b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>KeralaVerse</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -30,6 +31,15 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin integrity="sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk">
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/world/alappuzha.js">
+<link rel="modulepreload" href="js/install.js">
+<link rel="modulepreload" href="js/world/water.js">
+<link rel="modulepreload" href="js/world/chavakkad.js">
+<link rel="modulepreload" href="js/world/anakotta.js">
+<link rel="modulepreload" href="js/world/elephant.js">
+<link rel="modulepreload" href="js/world/pooram.js">
+<link rel="modulepreload" href="js/game/elephants.js">
+<link rel="modulepreload" href="js/game/pooram.js">
+<link rel="modulepreload" href="js/game/pooram-view.js">
 <link rel="modulepreload" href="js/game/backwater.js">
 <link rel="modulepreload" href="js/game/backwater-view.js">
 <link rel="modulepreload" href="js/engine/input.js">
@@ -70,7 +80,7 @@
 
 <div id="hud" hidden>
   <div id="purse" class="panel"><b id="coins">200</b> <span data-t="ui.coins"></span></div>
-  <button id="level" class="panel" data-label="ui.levelLabel"><span><span data-t="ui.level"></span> <b id="lv">1</b></span><span id="xp"><i></i></span><span><span data-t="ui.missions"></span> <b id="count">0/12</b></span></button>
+  <button id="level" class="panel" data-label="ui.levelLabel"><span><span data-t="ui.level"></span> <b id="lv">1</b></span><span id="xp"><i></i></span><span><span data-t="ui.missions"></span> <b id="count">0/16</b></span></button>
   <div id="sky" class="panel"></div>
   <button id="menu" class="panel" data-t="ui.menu"></button>
   <canvas id="map" data-label="ui.map"></canvas>
@@ -105,6 +115,10 @@
   <div id="sport" hidden>
     <button id="s-quit"></button>
     <div id="s-box"><div class="panel" role="status"><b id="s-title"></b><span id="s-note"></span><span id="s-rank"></span></div><div id="s-beat"><i></i><u></u><em id="s-mark"></em></div><button id="s-go"></button></div>
+  </div>
+  <div id="kudam" hidden>
+    <button id="k-quit"></button>
+    <div id="k-box"><div class="panel" role="status"><b id="k-title"></b><span id="k-note"></span></div><div id="k-time"><i></i></div><div id="k-picks"></div><button id="k-again" data-t="onam.again" hidden></button></div>
   </div>
   <button id="say" class="panel" hidden data-t="friend.chat"></button>
   <div id="side"><ol id="board" class="panel" data-label="friend.scores" hidden></ol><div id="chat" role="log" data-label="friend.chatLabel"></div></div>
@@ -173,10 +187,11 @@
     <div id="lang" role="group" data-label="ui.language"><button data-lang="en" lang="en">English</button><button data-lang="ml" lang="ml">മലയാളം</button></div>
     <button id="mute"></button>
     <button id="full" hidden></button>
+    <button id="install" hidden></button>
     <button id="exit" data-t="ui.exit"></button>
   </div>
   <p id="credit" data-t="ui.credit">Developed by Ranjith A V</p>
-  <p id="voices"><span data-t="ui.voices"></span> <a href="https://huggingface.co/rhasspy/piper-voices/blob/main/ml/ml_IN/google/medium/MODEL_CARD" target="_blank" rel="noopener">Piper, Google</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>)</p>
+  <p id="voices"><span data-t="ui.voices"></span> <a href="https://huggingface.co/rhasspy/piper-voices/blob/main/ml/ml_IN/google/medium/MODEL_CARD" target="_blank" rel="noopener">Piper, Google</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>), <a href="https://datashare.ed.ac.uk/handle/10283/3443" target="_blank" rel="noopener">VCTK</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)</p>
 </main>
 
 <section id="bye" hidden aria-labelledby="bye-title">

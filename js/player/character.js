@@ -7,7 +7,7 @@ const HAIR = 0x1c1614, GOLD = 0xe0a526, WHITE = 0xfafafa;
 export class Character {
   constructor({ shirt = 0xd8a72c, skin = 0xb87a50, pants = 0x34404f, mundu = false, sari = 0, skirt = 0, hair = sari ? 'long' : 'short', face = sari ? 'none' : 'moustache', extra = 'none', items = [] } = {}) {
     const robe = sari || skirt || (mundu && WHITE);
-    this.root = new T.Group();
+    this.root = new T.Group(); this.root.rotation.order = 'YXZ'; // Turned first, then tilted.
     const body = new T.Group();
     box(body, 0, 1.75, 0, 1.1, 1.1, .6, shirt);
     const h = group(body, 0, 2.75, 0);
@@ -56,14 +56,23 @@ export class Character {
   // Moves the hands while speaking.
   gesture(now) { this.limbs.filter(l => l.arm).forEach(({ m }, i) => { m.rotation.x = -.55 + Math.sin(now / 170 + i * 2) * .3; }); }
   hand() { return this.limbs.find(l => l.arm).m; }
-  sit() { if (this.held) this.held.visible = false; for (const { m, arm } of this.limbs) m.rotation.x = arm ? -1.1 : -1.5; }
+  sit() { this.root.rotation.x = 0; if (this.held) this.held.visible = false; for (const { m, arm } of this.limbs) m.rotation.x = arm ? -1.1 : -1.5; }
   limb(parts, x, y, side, arm = false) {
     const m = bake(parts);
     m.position.set(x, y, 0);
     this.root.add(m);
     this.limbs.push({ m, side, arm });
   }
+  // Swimming at the surface: upright while still, flat with long arm strokes while moving.
+  swim(x, z, level, heading, speed, dt) {
+    if (this.held) this.held.visible = false;
+    const goal = Math.min(1, speed / 2.5); this.flat = (this.flat ?? 0) + (goal - (this.flat ?? 0)) * Math.min(1, dt * 5);
+    const f = this.flat, k = this.root.scale.y; this.phase += dt * (2.2 + f * 4); this.swing = 0;
+    this.root.position.set(x - Math.sin(heading) * 1.4 * f, level + (-2.05 + f * 1.62) * k + Math.sin(this.phase * .5) * .07, z - Math.cos(heading) * 1.4 * f); this.root.rotation.set(.1 + f * 1.2, heading, 0);
+    for (const { m, side, arm } of this.limbs) m.rotation.x = arm ? f > .5 ? (this.phase + (side > 0 ? Math.PI : 0)) % (Math.PI * 2) - Math.PI : -1 + Math.sin(this.phase + side) * .4 : Math.sin(this.phase * 2.4) * side * .32;
+  }
   animate(speed, grounded, dt) {
+    this.root.rotation.x = this.flat = 0;
     if (this.held) this.held.visible = true;
     this.phase += speed * dt * 1.25;
     const target = grounded ? Math.min(1, speed / 11) * .95 : .7;

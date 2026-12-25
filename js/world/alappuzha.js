@@ -66,6 +66,7 @@ export function alappuzha(scene, p, flat, { palm, sign }) {
     for (const k of [-1.2, 1.2]) solid(cyl(g, k, 1.5, -.1, .09, 3, WOOD, .09, 7), 'post');
     box(g, 0, 2.5, 0, 3.2, 1.4, .1, 0xfffdf6); sign(scene, g, [ml, en], 0, 2.5, .06, 3, 1.25, bg, '#fffdf6');
   }
+  for (const [x, z] of [[34, 87], [58, 87], [66, 129]]) solid(box(p, x, 1.4, z, 13.6, 3.6, 3.8, THATCH));
   houseboat(p, 34, 87, PI / 2); houseboat(p, 58, 87, -PI / 2); houseboat(p, 66, 129, PI / 2);
 
   // The lighthouse on the beach.
@@ -84,12 +85,5 @@ export function alappuzha(scene, p, flat, { palm, sign }) {
   for (let i = 0; i < 11; i++) palm(p, -46 + i * 14, 146 + i % 3 * 3, 9 + i % 3);
 }
 
-// Unseen walls along the water, open at the piers and closed at their ends.
-export function shore(wall) {
-  const { x0, x1 } = { x0: -34, x1: 81 }; let from = x0;
-  for (const [x, end, half] of PIERS) {
-    wall(from, SHORE, x - half, SHORE + .6); wall(x - half - .5, SHORE, x - half, end); wall(x + half, SHORE, x + half + .5, end); wall(x - half - .5, end, x + half + .5, end + .5);
-    from = x + half;
-  }
-  wall(from, SHORE, x1, SHORE + .6);
-}
+// Unseen walls that keep the auto out of the water. People can walk in and swim.
+export function shore(wall) { wall(-34, SHORE, 81, SHORE + .6, true); }

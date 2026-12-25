@@ -122,7 +122,7 @@ js/engine/            Graphics, physics, camera, controls, sound, voices
 js/world/             Village, houses inside and out, trees, weather, day and night
 js/player/            Character, avatar, vehicles
 js/game/              Jobs, missions, coins, levels, villagers
-voice/                Recorded Malayalam voices, with their credit and licence
+voice/                Recorded English and Malayalam voices, with their credit and licence
 js/net/               Rooms and player syncing
 js/storage.js         Save and load (export comes later)
 js/game/autojob.js    Auto job, with its fares and times at the top

@@ -1,27 +1,30 @@
 // The player is an upright box moving among fixed boxes. That is all walking needs.
-const HALF = .5, HEIGHT = 3, STEP = .75, GRAVITY = 32, JUMP = 12;
+const HALF = .5, HEIGHT = 3, STEP = .75, CLIMB = 2, GRAVITY = 32, JUMP = 12;
 
 export class Walker {
   constructor(solids, x, z) {
     this.solids = solids;
     this.x = x; this.y = 0; this.z = z; this.vy = 0;
     this.grounded = true;
+    this.ground = null; // (x, z) -> how low the ground is. Below 0 is water, where the body floats.
   }
+  get wet() { return !!this.ground && this.ground(this.x, this.z) < 0; }
   hits(x, y, z) {
-    return this.solids.filter(({ min, max }) =>
-      x + HALF > min.x && x - HALF < max.x && z + HALF > min.z && z - HALF < max.z && y + HEIGHT > min.y && y + .01 < max.y);
+    return this.solids.filter(({ min, max, auto }) => // Some walls are only for the auto.
+
+      !auto && x + HALF > min.x && x - HALF < max.x && z + HALF > min.z && z - HALF < max.z && y + HEIGHT > min.y && y + .01 < max.y);
   }
   floor(x, z, limit) {
-    let top = 0;
-    for (const { min, max } of this.solids)
-      if (max.y <= limit && max.y > top && x + HALF > min.x && x - HALF < max.x && z + HALF > min.z && z - HALF < max.z) top = max.y;
+    let top = this.ground?.(x, z) ?? 0;
+    for (const { min, max, auto } of this.solids)
+      if (!auto && max.y <= limit && max.y > top && x + HALF > min.x && x - HALF < max.x && z + HALF > min.z && z - HALF < max.z) top = max.y;
     return top;
   }
   slide(dx, dz) {
     const x = this.x + dx, z = this.z + dz, hit = this.hits(x, this.y, z);
     if (hit.length) {
       const top = Math.max(...hit.map(b => b.max.y));
-      if (!this.grounded || top - this.y > STEP || this.hits(x, top, z).length) return;
+      if (!this.grounded || top - this.y > (this.wet ? CLIMB : STEP) || this.hits(x, top, z).length) return;
       this.y = top;
     }
     this.x = x; this.z = z;
