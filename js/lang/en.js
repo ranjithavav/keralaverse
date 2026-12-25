@@ -11,6 +11,7 @@ export default {
     talk: 'Talk', drive: 'Drive', tea: 'Make tea', out: 'Get out',
     noSave: 'This browser is blocking saves, so progress will be lost', levelUp: 'Level {level}. You get a bonus of {bonus} coins',
     stopMenu: 'Stop before you open the menu', stopMissions: 'Stop before you open the missions', stopOut: 'Stop before you get out', noRoom: 'There is no room to get out here', back: 'Back on the road',
+    welcome: 'Welcome to Alappuzha! Race a boat or go fishing',
     found: 'Found: {place} ({n} of {all} places)', foundAll: 'You found every place in Payyur',
     no3d: 'This browser cannot show 3D graphics. Try an up-to-date Chrome, Edge, Firefox or Safari.', graphics: 'The graphics stopped. Reload the page to continue.', crash: 'The game could not start. Reload the page to try again.',
     clock: ({ h, m, wet, night }) => `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}, ${wet ? 'rain' : night ? 'night' : 'clear'}`
@@ -49,6 +50,18 @@ export default {
   bus: {
     on: 'Get on the bus', off: 'Get off', next: 'Next stop: {stop}', here: 'Now at: {stop}', hint: 'Get off when the bus stops', keys: 'Drag to look around, E to get off when the bus stops'
   },
+  ride: {
+    in: 'Get in', got: '{name} got in', with: '{name} is driving', alone: 'Nobody is driving. Get out to take the wheel', hint: 'You can get out when the auto stops', taken: '{name} is already driving', full: 'The auto is full', keys: 'Drag to look around, E to get out when the auto stops'
+  },
+  water: {
+    raceIn: 'Start boat race', fishIn: 'Go fishing', leave: 'Go back', race: 'Boat race', fish: 'Fishing', howRace: 'Tap Row when the white mark is in the green', howFish: 'Throw the line, then pull when a fish bites',
+    begin: 'Start now', starts: 'Starts in {n} s', next: 'Next race starts in {n} s', invite: '{name} is starting a boat race in Alappuzha. Join at the pier!', busy: 'A race is on. Join the next one', stopped: 'The race has stopped', bot: 'Computer',
+    row: 'Row', again: 'Race again', cast: 'Throw the line', waiting: 'Wait...', pull: 'Pull!', go: 'Go!', now: '{place}, {n} m to go', nth1: '1st', nth2: '2nd', nth3: '3rd', nth4: '4th', nth5: '5th', nth6: '6th', nth7: '7th', nth8: '8th', placeN: 'You came {place}',
+    perfect: 'Perfect stroke!', good: 'Good stroke', off: 'Wait for the green', fast: 'Too fast. One tap each time',
+    place1: 'You won the race!', place2: 'You came second!', place3: 'You came third', place0: 'Time is up', prize: 'You get {n} coins', slow: 'Tap in the green to go faster',
+    watch: 'Watch the red float', bite: 'A bite! Pull now!', early: 'Too early. The fish swam away', lost: 'Too late. The fish got away', caught: 'You caught a {fish}! {n} coins', slipper: 'Oh no, an old slipper!',
+    names: { mathi: 'sardine', chemmeen: 'prawn', karimeen: 'karimeen', slipper: 'slipper' }
+  },
   mall: {
     in: 'Go shopping', have: 'Your coins:', buy: '{n} coins', wear: 'Wear', off: 'Take off', leave: 'Leave the mall', pick: 'What would you like to buy?', bought: 'You bought: {item}. You are wearing it now.', short: 'You need {n} more coins', mine: 'From the malls',
     items: { hat: 'Straw hat', sunglasses: 'Sunglasses', chain: 'Gold chain', bag: 'School bag', headphones: 'Headphones', balloon: 'Balloon', scarf: 'Scarf', stars: 'Star glasses', crown: 'Crown', garland: 'Flower garland', umbrella: 'Umbrella', wings: 'Butterfly wings' }
@@ -71,14 +84,15 @@ export default {
   },
   menu: { chaya: 'chaya', black: 'black tea', snack: 'pazhampori' },
   places: { 'Chaya kada': 'Chaya kada', 'Bus stop': 'Bus stop', 'Paddy fields': 'Paddy fields', 'Vegetable shop': 'Vegetable shop', 'Textile shop': 'Textile shop', Pond: 'Pond' },
-  stops: { chaya: 'the chaya kada', bus: 'the bus stop', vegetable: 'the vegetable shop', textile: 'the textile shop', north: 'the north houses', pond: 'the pond', school: 'the school', paddy: 'the paddy fields', south: 'the south lane', east: 'the east houses', shops: 'the Greenstar shops', kaders: 'Kaders Mall', shoba: 'Shoba Mall', hilight: 'Hi Light Mall' },
+  stops: { chaya: 'the chaya kada', bus: 'the bus stop', vegetable: 'the vegetable shop', textile: 'the textile shop', north: 'the north houses', pond: 'the pond', school: 'the school', paddy: 'the paddy fields', south: 'the south lane', east: 'the east houses', shops: 'the Greenstar shops', kaders: 'Kaders Mall', shoba: 'Shoba Mall', hilight: 'Hi Light Mall', alappuzha: 'Alappuzha' },
   names: {
-    raman: 'Raman', suresh: 'Suresh', gopi: 'Gopi', unni: 'Unni', kuttan: 'Kuttan', leela: 'Leela', sarasu: 'Sarasu', ammini: 'Ammini', vasu: 'Vasu', paru: 'Paru',
+    raman: 'Raman', suresh: 'Suresh', gopi: 'Gopi', unni: 'Unni', kuttan: 'Kuttan', leela: 'Leela', sarasu: 'Sarasu', ammini: 'Ammini', vasu: 'Vasu', paru: 'Paru', thoma: 'Thoma', mariamma: 'Mariamma',
     Anu: 'Anu', Joseph: 'Joseph', Fathima: 'Fathima', Biju: 'Biju', Meera: 'Meera', Rahul: 'Rahul', Lakshmi: 'Lakshmi', Hari: 'Hari'
   },
   chat: {
     raman: 'I have sold tea on this road for thirty years.', suresh: 'The bus goes round the village all day. Mind the road.', gopi: 'So many letters, and only two legs.', unni: 'Can you jump over the wall? I tried. You cannot.', kuttan: 'Good rain means good rice.',
-    leela: 'Every child in Payyur comes to this school.', sarasu: 'Fresh tomatoes today, picked this morning.', ammini: 'Everyone wants new clothes before Onam.', vasu: 'Sit by the pond a while. It is good for you.', paru: 'I am eighty, and I still sweep my own yard.'
+    leela: 'Every child in Payyur comes to this school.', sarasu: 'Fresh tomatoes today, picked this morning.', ammini: 'Everyone wants new clothes before Onam.', vasu: 'Sit by the pond a while. It is good for you.', paru: 'I am eighty, and I still sweep my own yard.',
+    thoma: 'When the boat songs start, my hands begin to row.', mariamma: 'The karimeen here is the best in Kerala.'
   },
   story: {
     rush: { title: 'Morning rush', goal: 'Serve 5 customers at the chaya kada', ask: 'My hands are tired today. Could you serve 5 customers for me?', wait: 'The customers are waiting at the counter.', thanks: 'They all went away smiling. Thank you.' },
@@ -90,7 +104,9 @@ export default {
     lunch: { title: 'Fast vegetables', goal: 'Take the vegetables to Leela', ask: 'The school kitchen needs these vegetables in 25 seconds. Can you get them to Leela?', wait: 'Hurry, Leela is waiting at the school!', got: 'Just in time for lunch. Thank you!', thanks: 'You are faster than the bus.' },
     jasmine: { title: 'Jasmine for a wedding', goal: 'Pick 6 jasmine flowers', ask: 'I need 6 jasmine flowers for a wedding. They grow around here. Will you pick them?', wait: 'Look near the houses and the pond.', thanks: 'They smell lovely. The bride will be happy.' },
     tour: { title: 'See the village', goal: 'Find all 6 places in Payyur', ask: 'Have you seen all of Payyur? Find all 6 places, then come and tell me about them.', wait: 'The shops, the bus stop, the fields and this pond. Have you seen them all?', thanks: 'Now you know Payyur as well as I do.' },
-    lamps: { title: 'Light the lamps', goal: 'Light 6 lamps along the road', ask: 'My knees hurt, and the lamps along the main road need lighting. Would you light all 6?', wait: 'The brass lamps stand beside the main road.', thanks: 'Look how the road shines. Bless you, child.' }
+    lamps: { title: 'Light the lamps', goal: 'Light 6 lamps along the road', ask: 'My knees hurt, and the lamps along the main road need lighting. Would you light all 6?', wait: 'The brass lamps stand beside the main road.', thanks: 'Look how the road shines. Bless you, child.' },
+    race: { title: 'Boat race', goal: 'Come first or second in the boat race', ask: 'One of my rowers is away today. Will you row in the boat race and come first or second?', wait: 'The boat is waiting at the end of the left pier.', thanks: 'What a race! The whole shore was cheering.' },
+    fish: { title: 'Fish for lunch', goal: 'Catch 3 fish', ask: 'Guests are coming for lunch. Can you catch 3 fish for me?', wait: 'The fish bite best at the end of the pier.', thanks: 'Fresh fish! Now I can make the curry.' }
   },
   home: {
     in: 'Go inside', out: 'Go outside', fridge: 'Open fridge', title: 'Fridge', choose: 'What would you like?', empty: 'You ate everything! It will be full again next time you visit.', close: 'Close the fridge',

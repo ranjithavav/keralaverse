@@ -2,15 +2,16 @@
 // Everything that arrives is checked here, because it comes from someone else's device.
 // Ready-made messages travel as ids from a fixed list. Names and messages can also be typed, and those are cut down
 // to plain words, without links or long numbers, both before they are sent and when they arrive.
+import { cleanRace, cleanRow } from '../game/backwater.js';
 import { cleanContest } from '../game/onam.js';
 import { tidy } from '../player/look.js';
-import { BOUNDS } from '../world/bounds.js';
+import { BOUNDS, SHORE } from '../world/bounds.js';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', SRI = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
-const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'keralaverse-room-', VERSION = 4;
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'keralaverse-room-', VERSION = 5;
 export const CODE = 6, MOST = 8, COLOURS = 8, ANIMALS = 10;
 export const PHRASES = ['hi', 'come', 'follow', 'wait', 'drive', 'tea', 'pond', 'great', 'thanks', 'yes', 'no', 'bye'];
-export const MODES = { walk: 0, drive: 1, work: 2, menu: 3, ride: 4 };
+export const MODES = { walk: 0, drive: 1, work: 2, menu: 3, ride: 4, back: 5, row: 6 };
 const SEND = 100, CHAT_GAP = 1000, PATIENCE = 45000; // Long enough to switch to another app and send the code.
 
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null;
@@ -39,14 +40,15 @@ export const cleanName = n => typedName(n) ? typedName(n) : Array.isArray(n) && 
 export const randomName = () => [Math.floor(Math.random() * COLOURS), Math.floor(Math.random() * ANIMALS)];
 // Position, height, direction, speed and what they are doing.
 export function cleanState(s) {
-  if (!Array.isArray(s) || s.length !== 6 || !whole(s[5], 5)) return null;
+  if (!Array.isArray(s) || s.length !== 6 || !whole(s[5], 7)) return null;
   const out = [num(s[0], BOUNDS.x0 - 4, BOUNDS.x1 + 4), num(s[1], 0, 20), num(s[2], BOUNDS.z0 - 4, BOUNDS.z1 + 4), num(s[3], -1e4, 1e4), num(s[4], -10, 20)];
   return out.includes(null) ? null : [...out, s[5]];
 }
 export function cleanWorld(w) {
   if (!w || typeof w !== 'object' || !Array.isArray(w.buses) || w.buses.length !== 2) return null;
   const hour = num(w.hour, 0, 23.99), wet = num(w.wet, 0, 1), left = num(w.left, 0, 300), buses = w.buses.map(s => num(s, 0, 1000));
-  return [hour, wet, left, ...buses].includes(null) ? null : { hour, wet, left, raining: w.raining === true, buses };
+  const auto = Array.isArray(w.auto) && w.auto.length === 3 ? [num(w.auto[0], BOUNDS.x0, BOUNDS.x1), num(w.auto[1], BOUNDS.z0, SHORE), num(w.auto[2], -1e4, 1e4)] : [null];
+  return [hour, wet, left, ...buses, ...auto].includes(null) ? null : { hour, wet, left, raining: w.raining === true, buses, auto };
 }
 const cleanPlayer = p => p && whole(p.id, 1e6) ? { id: p.id, name: cleanName(p.name), no: whole(p.no, 100) ? p.no : 1, look: tidy(p.look), score: cleanScore(p.score), state: cleanState(p.state) } : null;
 
@@ -64,8 +66,8 @@ function loadPeer() {
 }
 
 export class Room {
-  // give: { me() -> { name, look, score }, state(), world(), contest(all) -> the Onam contest if it changed, or always when all is true }
-  // events(type, data): open, failed(reason), closed(reason), joined, left, look, renamed(player, or nothing for yourself), scores, said({ player, phrase or text }), world, contest, act({ id, a })
+  // give: { me() -> { name, look, score }, state(), world(), contest(all) -> the Onam contest if it changed, or always when all is true, race(all) -> the same for the boat race }
+  // events(type, data): open, failed(reason), closed(reason), joined, left, look, renamed(player, or nothing for yourself), scores, said({ player, phrase or text }), world, contest, act({ id, a }), race, row({ id, a })
   constructor(give, events, getPeer = loadPeer) {
     Object.assign(this, { give, events, getPeer, status: 'off', hosting: false, code: '', open: true, players: new Map(), links: new Map(), muted: false });
   }
@@ -141,6 +143,7 @@ export class Room {
     this.all({ t: 'a', a: [[0, state], ...[...this.players.values()].filter(p => p.state).map(p => [p.id, p.state])] });
     if (this.ticks % 10 === 1) { this.all({ t: 'w', w: this.give.world() }); this.all({ t: 'p', p: [[0, this.give.me().score], ...[...this.players.values()].map(p => [p.id, p.score])] }); }
     const o = this.give.contest(this.ticks % 10 === 1); if (o !== undefined) this.all({ t: 'o', o });
+    const r = this.give.race(this.ticks % 10 === 1); if (r !== undefined) this.all({ t: 'r', r });
   }
   all(m, but) { for (const [link, p] of this.links) if (p.id !== undefined && link !== but && link.open) link.send(m); }
 
@@ -193,6 +196,7 @@ export class Room {
       this.players.set(p.id, p); this.all({ t: '+', p: show(p) }, link); this.events('joined', p);
     } else if (m.t === 's') p.state = cleanState(m.s) ?? p.state;
     else if (m.t === 'o') { const a = cleanAct(m.a); if (a) this.events('act', { id: p.id, a }); }
+    else if (m.t === 'r') { const a = cleanRow(m.a); if (a) this.events('row', { id: p.id, a }); }
     else if (m.t === 'l' && now - (p.dressed ?? 0) >= 400) { p.dressed = now; p.look = tidy(m.l); this.all({ t: 'l', id: p.id, l: p.look }, link); this.events('look', p); }
     else if (m.t === 'c' && PHRASES.includes(m.c) && now - p.said >= CHAT_GAP * .8) { p.said = now; this.all({ t: 'c', id: p.id, c: m.c }, link); this.hear(p, m.c); }
     else if (m.t === 'm' && now - p.said >= CHAT_GAP * .8) { const text = typedChat(m.m); if (text) { p.said = now; this.all({ t: 'm', id: p.id, m: text }, link); this.hear(p, null, text); } }
@@ -214,6 +218,7 @@ export class Room {
     if (m.t === 'a' && Array.isArray(m.a)) { for (const e of m.a.slice(0, MOST)) if (Array.isArray(e)) { const who = this.players.get(e[0]); if (who) who.state = cleanState(e[1]) ?? who.state; } }
     else if (m.t === 'w') this.news(m.w);
     else if (m.t === 'o') { const o = cleanContest(m.o); if (o !== undefined) this.events('contest', o); }
+    else if (m.t === 'r') { const r = cleanRace(m.r); if (r !== undefined) this.events('race', r); }
     else if (m.t === '+') { const q = cleanPlayer(m.p); if (q && q.id !== this.id && !this.players.has(q.id) && this.players.size < MOST - 1) { this.players.set(q.id, q); this.events('joined', q); } }
     else if (m.t === '-' && p) { this.players.delete(p.id); this.events('left', p); }
     else if (m.t === 'l' && p) { p.look = tidy(m.l); this.events('look', p); }

@@ -8,16 +8,18 @@ import { MiniMap } from './game/map.js';
 import { MISSIONS, Missions, VILLAGERS, levelOf, xpFor } from './game/missions.js';
 import { Onam } from './game/onam-view.js';
 import { ITEMS, SOLD, putOn } from './game/items.js';
+import { Backwater, boatOf } from './game/backwater-view.js';
 import { TeaShop } from './game/teashop.js';
 import { TeaShopView } from './game/teashop-view.js';
 import { Villagers } from './game/villagers.js';
 import { getLang, setLang, t } from './lang/index.js';
-import { Friends } from './net/friends.js';
+import { Friends, nameOf } from './net/friends.js';
 import { MODES, cleanCode, typedName } from './net/room.js';
-import { Auto } from './player/auto.js';
+import { Auto, BACK, sitBack } from './player/auto.js';
 import { Character } from './player/character.js';
 import { CHOICES, COLOR, SKIN, surprise, tidy, wear } from './player/look.js';
 import { load, save, startOver } from './storage.js';
+import { GATE, JETTY, ROD } from './world/alappuzha.js';
 import { Sky } from './world/sky.js';
 import { Buses } from './world/traffic.js';
 import { FOODS, Home, ROOM, doorOf } from './world/home.js';
@@ -149,15 +151,20 @@ function start() {
     if (buying) return null;
     if (inside) return choosing ? null : home.near();
     if (riding) return Math.abs(riding.speed) < .5 ? { id: 'off', label: 'bus.off' } : null;
+    if (lifted) return Math.abs(auto.speed) < 1.5 ? { id: 'down', label: 'ui.out' } : null;
     if (driving || !body.grounded) return null;
     const p = people.nearest(body.x, body.z), list = [];
     if (p) list.push({ id: 'person', d: p.d, v: p.v, label: 'ui.talk' });
-    if (nearAuto()) list.push({ id: 'auto', d: Math.hypot(body.x - auto.x, body.z - auto.z) - .8, label: 'ui.drive' });
+    if (nearAuto()) {
+      const d = Math.hypot(body.x - auto.x, body.z - auto.z) - .8;
+      if (pilot == null) list.push({ id: 'auto', d, label: 'ui.drive' }); else if (Math.abs(auto.speed) < 1.5 && friends.back.length < BACK) list.push({ id: 'lift', d, label: 'ride.in' });
+    }
     if (job.state !== 'ride' && shopGap() < 4.2) list.push({ id: 'shop', d: shopGap(), label: 'ui.tea' });
     if (job.state !== 'ride' && onam.near(body.x, body.z) < 3) list.push({ id: 'onam', d: onam.near(body.x, body.z), label: 'onam.join' });
     if (job.state !== 'ride') for (const h of HOUSES) { const d = doorOf(h), gap = Math.hypot(body.x - d.x, body.z - d.z); if (gap < 2.7) list.push({ id: 'house', d: gap - 1.2, h, label: 'home.in' }); }
     if (job.state !== 'ride') {
       const b = buses.nearest(body.x, body.z); if (b.d < 2.8 && b.b.speed < .5) list.push({ id: 'bus', d: b.d, b: b.b, label: 'bus.on' });
+      for (const [id, at] of [['race', JETTY], ['fish', ROD]]) { const d = Math.hypot(body.x - at.x, body.z - at.z); if (d < 3.2) list.push({ id, d, label: `water.${id}In` }); }
       MALLS.forEach((m, i) => { const d = mallDoor(m), gap = Math.hypot(body.x - d.x, body.z - d.z); if (gap < 4) list.push({ id: 'mall', d: gap, i, label: 'mall.in' }); });
     }
     return list.sort((a, b) => a.d - b.d)[0] ?? null;
@@ -234,7 +241,7 @@ function start() {
   function redress() {
     const old = hero.root, next = new Character(wear(data.look));
     old.parent.add(next.root); next.root.position.copy(old.position); next.root.rotation.copy(old.rotation); next.root.scale.copy(old.scale);
-    hero.remove(); hero = next; if (driving || riding) hero.sit();
+    hero.remove(); hero = next; if (driving || riding || lifted) hero.sit();
     keep(); friends.room.changedLook();
   }
   const goodsButton = (id, note) => {
@@ -266,7 +273,7 @@ function start() {
   const pause = on => { input.enabled = !on; if (on) { input.reset(); input.usedJump(); speed = 0; } };
   // Everyone has their own voice. Friends get theirs from their made-up name.
   const VOICE = { raman: [.85], suresh: [1], gopi: [1.08], unni: [1.75, 1.08], kuttan: [.9, .95], leela: [1.45], sarasu: [1.35, 1.05], ammini: [1.55], vasu: [.75, .85], paru: [1.25, .82],
-    Anu: [1.5], Joseph: [.9], Fathima: [1.4], Biju: [1.05], Meera: [1.6], Rahul: [1.12], Lakshmi: [1.3, .95], Hari: [.98] };
+    Anu: [1.5], Joseph: [.9], Fathima: [1.4], Biju: [1.05], Meera: [1.6], Rahul: [1.12], Lakshmi: [1.3, .95], Hari: [.98], thoma: [.8, .95], mariamma: [1.35] };
   const RECORDED = { Anu: 'w1', Meera: 'w1', Fathima: 'w2', Lakshmi: 'w2', Joseph: 'm1', Rahul: 'm1', Biju: 'm2', Hari: 'm2' };
   const say = (text, who, line) => {
     const n = [...String(who)].reduce((n, c) => n + c.charCodeAt(0), 0);
@@ -313,7 +320,7 @@ function start() {
   showSound();
 
   // Words that depend on what is going on. The rest are filled in by setLang.
-  const showKeys = () => { $('keys').textContent = t(driving ? 'ui.keysDrive' : riding ? 'bus.keys' : 'ui.keysWalk'); };
+  const showKeys = () => { $('keys').textContent = t(driving ? 'ui.keysDrive' : riding ? 'bus.keys' : lifted ? 'ride.keys' : 'ui.keysWalk'); };
   function words() {
     showKeys(); showSound();
     $('message').textContent = t('ui.intro');
@@ -326,9 +333,10 @@ function start() {
 
   // The menu always shows a sunny morning. The real time and weather come back when you play.
   function openMenu() {
-    if (working || crafting || talking || choosing || buying || !$('missions').hidden) return;
+    if (working || crafting || water.mode || talking || choosing || buying || !$('missions').hidden) return;
     if (driving && Math.abs(auto.speed) > 2) return toast(t('ui.stopMenu'));
-    auto.speed = 0; playing = false; pause(true); $('hud').hidden = true; $('start').hidden = false; friends.menu(false);
+    if (driving) auto.speed = 0;
+    playing = false; pause(true); $('hud').hidden = true; $('start').hidden = false; friends.menu(false);
     home.stop(); sunny();
     words(); keep();
   }
@@ -396,13 +404,51 @@ function start() {
     camera.lookAt(aim);
   }
 
+  // Riding with a friend. A room has one auto: the first person in it drives, and the others can only sit and get out.
+  let pilot = null, lifted = false, stood = null;
+  const water = new Backwater({
+    scene, camera, sound, hero: () => hero, earn: n => { if (n) earn(n); keep(); }, count: event => missions.count(event),
+    toast, room: () => friends.room, send: a => friends.room.send({ t: 'r', a }), where: id => friends.shown.get(id)?.mode === MODES.row ? friends.shown.get(id).x : -99,
+    name: id => { const p = friends.room.players.get(id); return p ? nameOf(p) : id === friends.room.id ? t('friend.me') : ''; },
+    enter() { pause(true); friends.menu(false); document.body.classList.add('working'); $('act').hidden = $('job').hidden = true; $('toast').classList.remove('on'); },
+    leave() { document.body.classList.remove('working'); pause(false); input.actions.clear(); shown = 3; viewY = body.y; hero.root.rotation.set(0, heading, 0); resize(); }
+  });
+  const buttons = () => { $('jump').hidden = driving || lifted; $('horn').hidden = $('speed').hidden = !driving; showKeys(); };
+  // Puts the player beside the auto. Returns false if there is nowhere to stand.
+  function stepOut() {
+    const spot = auto.exit(body); if (!spot) return false;
+    driving = lifted = false; Object.assign(body, spot, { vy: 0, grounded: true });
+    viewY = body.y; heading = auto.heading; speed = 0; shown = 3;
+    scene.add(hero.root); hero.root.scale.setScalar(1); input.usedJump(); buttons(); return true;
+  }
+  function share(dt) {
+    const p = friends.pilot, mine = driving && p && friends.room.id < p.id;
+    if (driving && p && !mine) { // They were first, so this player steps out.
+      job.cancel(); auto.speed = 0; if (!stepOut()) { auto.toRoad(); stepOut(); } toast(t('ride.taken', { name: nameOf(p) }));
+    }
+    if (p && !mine) {
+      if (pilot == null) { auto.unpark(); job.cancel(); }
+      const f = friends.shown.get(p.id); pilot = p.id; stood = p.state;
+      if (f) auto.follow(f.x, f.z, f.heading, f.speed, dt);
+    } else if (pilot != null) { // The driver got out or left, so it stands where they stopped.
+      pilot = null; auto.follow(stood[0], stood[2], stood[3], 0, 0); auto.park(); if (!lifted) auto.nudge(outside);
+    }
+    const back = friends.back; job.squeeze(driving ? back.length : 0);
+    if (!lifted) return;
+    const seat = back.indexOf(friends.room.on ? friends.room.id : 0);
+    if (seat >= BACK && stepOut()) return toast(t('ride.full')); // Three got in at the same moment.
+    sitBack(hero, Math.min(seat, BACK - 1)); Object.assign(body, { x: auto.x, y: 0, z: auto.z, vy: 0, grounded: true }); viewY = 0;
+  }
+
   let onam, sent = -1;
   const friends = new Friends({
-    scene, data, keep, toast, sound, say, play: () => { $('friends').hidden = true; closeMenu(); }, aboard: () => !!riding, seat: (x, z, id) => buses.seat(buses.nearest(x, z).b, id),
-    state: () => driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : riding ? [riding.x, 1, riding.z, riding.root.rotation.y, 0, MODES.ride] : [body.x, body.y, body.z, inside ? Math.PI / 2 * inside[2] : heading, playing && !inside ? speed : 0, working || crafting ? MODES.work : playing ? MODES.walk : MODES.menu],
-    world: () => { const { hour, wet, raining, left } = away ?? sky; return { hour, wet, raining, left, buses: buses.all.map(b => b.s) }; },
-    onam: () => onam, contest: all => { const c = onam.contest; if (!all && c.version === sent) return; sent = c.version; return c.pack(); },
-    setWorld: ({ hour, wet, raining, left, buses: at }) => {
+    scene, data, keep, toast, sound, say, play: () => { $('friends').hidden = true; closeMenu(); }, aboard: () => !!riding, auto, boat: boatOf, water, driving: () => driving, lifted: () => lifted, seat: (x, z, id) => buses.seat(buses.nearest(x, z).b, id),
+    state: () => water.mode === 'race' ? [...water.state(), MODES.row] : lifted ? [auto.x, 0, auto.z, auto.heading, 0, MODES.back] : driving ? [auto.x, 0, auto.z, auto.heading, auto.speed, MODES.drive] : riding ? [riding.x, 1, riding.z, riding.root.rotation.y, 0, MODES.ride] : [body.x, body.y, body.z, inside ? Math.PI / 2 * inside[2] : heading, playing && !inside ? speed : 0, working || crafting || water.mode ? MODES.work : playing ? MODES.walk : MODES.menu],
+    world: () => { const { hour, wet, raining, left } = away ?? sky; return { hour, wet, raining, left, buses: buses.all.map(b => b.s), auto: [auto.x, auto.z, auto.heading].map(v => Math.round(v * 100) / 100) }; },
+    race: all => water.news(all), onam: () => onam, contest: all => { const c = onam.contest; if (!all && c.version === sent) return; sent = c.version; return c.pack(); },
+    setWorld: ({ hour, wet, raining, left, buses: at, auto: [x, z, turn] }) => {
+      // Everyone sees the parked auto in the same place as the host does.
+      if (!driving && friends.pilot == null && pilot == null && Math.hypot(auto.x - x, auto.z - z) > .6) { job.cancel(); auto.follow(x, z, turn, 0, 0); auto.park(); if (!lifted) auto.nudge(outside); }
       const s = away ?? sky, gap = Math.abs(hour - s.hour);
       if (gap > .15 && gap < 23.85) s.hour = hour;
       if (Math.abs(wet - s.wet) > .4) s.wet = wet;
@@ -418,25 +464,24 @@ function start() {
   $('friends-open').addEventListener('click', openFriends);
   $('f-close').addEventListener('click', () => { $('friends').hidden = true; $('start').hidden = false; });
 
-  const nearAuto = () => !driving && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
+  const nearAuto = () => !driving && !lifted && body.grounded && Math.hypot(body.x - auto.x, body.z - auto.z) < 4.6;
   function use() {
     if (inside) { const n = near()?.id; if (n === 'fridge') openFridge(); else if (n === 'out') goOut(); return; }
     if (riding) { if (near()) getOff(); return; }
+    if (lifted) { if (near()) { if (stepOut()) sound.door(); else toast(t('ui.noRoom')); } return; }
     if (driving) {
       if (Math.abs(auto.speed) > 2) return toast(t('ui.stopOut'));
       auto.park();
-      const spot = auto.exit(body);
-      if (!spot) { auto.unpark(); return toast(t('ui.noRoom')); }
-      driving = false; job.leave();
-      Object.assign(body, spot, { vy: 0, grounded: true });
-      viewY = body.y; heading = auto.heading; speed = 0;
-      scene.add(hero.root); hero.root.scale.setScalar(1);
+      if (!stepOut()) { auto.unpark(); return toast(t('ui.noRoom')); }
+      job.leave();
     } else if (near()?.id === 'person') return talk(near().v);
     else if (near()?.id === 'shop') return startShift();
     else if (near()?.id === 'onam') return onam.join();
     else if (near()?.id === 'house') return goIn(near().h);
     else if (near()?.id === 'bus') return getOn(near().b);
     else if (near()?.id === 'mall') return goShopping(near().i);
+    else if (near()?.id === 'race' || near()?.id === 'fish') return water.start(near().id);
+    else if (near()?.id === 'lift') { lifted = true; speed = 0; auto.shell.add(hero.root); hero.sit(); sound.board(); toast(t('ride.hint')); }
     else if (near()?.id === 'auto') {
       driving = true; auto.unpark(); job.start();
       auto.shell.add(hero.root);
@@ -444,8 +489,7 @@ function start() {
       hero.sit();
     } else return;
     input.usedJump();
-    $('jump').hidden = driving; $('horn').hidden = $('speed').hidden = !driving;
-    showKeys();
+    buttons();
   }
 
   // The arrow beside the task. It turns with the view, so up always means straight ahead.
@@ -469,6 +513,10 @@ function start() {
       aim = null; const here = buses.at(riding), next = buses.next(riding); $('job').hidden = false; $('job').classList.remove('late'); $('time').hidden = $('fare').hidden = $('bar').hidden = true;
       $('task').textContent = t(here ? 'bus.here' : 'bus.next', { stop: t(`stops.${here || next.name}`) }); $('far').textContent = here ? '' : t('ui.metres', { n: Math.round(next.d) });
       return;
+    }
+    if (lifted) {
+      const p = friends.room.players.get(pilot); aim = null; $('job').hidden = false; $('job').classList.remove('late'); $('time').hidden = $('fare').hidden = $('bar').hidden = true;
+      $('task').textContent = p ? t('ride.with', { name: nameOf(p) }) : t('ride.alone'); $('far').textContent = ''; return;
     }
     const m = missions.mission, mine = m && !(driving && on) && job.state !== 'ride', next = on || m || inside ? null : missions.offer(at.x, at.z, people.where);
     aim = inside ? null : mine || next ? goal ?? next : on && driving ? (([x, z]) => ({ x, z }))(alongRoad()) : on ? auto : null;
@@ -501,7 +549,7 @@ function start() {
     $('bar').firstElementChild.style.width = `${Math.max(0, job.time / job.limit) * 100}%`;
   }
 
-  const outside = body;
+  const outside = body; let south = false;
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setPixelRatio(scale);
@@ -531,20 +579,22 @@ function start() {
   }
 
   function world(dt) {
-    const seen = working ? { x: -4, z: -4 } : model ? MIRROR : inside && playing ? ROOM : away ? { x: 0, z: -4 } : body;
+    const seen = water.mode ? water.at : working ? { x: -4, z: -4 } : model ? MIRROR : inside && playing ? ROOM : away ? { x: 0, z: -4 } : body;
     sky.update(away ? 0 : dt, seen.x, seen.z);
-    const others = working || riding ? [] : [{ x: body.x, z: body.z, walking: !driving }];
-    if (!driving) others.push({ x: auto.x, z: auto.z, heading: auto.heading, parked: true });
+    const others = working || riding || lifted || water.mode ? [] : [{ x: body.x, z: body.z, walking: !driving }];
+    if (!driving && pilot == null) others.push({ x: auto.x, z: auto.z, heading: auto.heading, parked: true });
     others.push(...friends.where().filter(f => !f.riding));
     // With friends around, the village keeps going while the menu is open.
     buses.update(playing || friends.room.on ? dt : 0, others, (x, z) => sound.farHorn(1 - Math.hypot(x - body.x, z - body.z) / 60));
-    if (!driving && !riding) buses.nudge(body);
+    if (!driving && !riding && !lifted) buses.nudge(body);
     people.update(dt, body.x, body.z, talking, speaking());
     // People too far away to make out are not drawn.
     for (const v of people.all) { const p = v.body.root.position; v.body.root.visible = !model && Math.hypot(p.x - seen.x, p.z - seen.z) < 85; if (!playing) v.mark.visible = false; }
-    friends.update(dt, inside && playing ? { x: ROOM.x + home.walker.x, z: ROOM.z + home.walker.z, top: home.walker.y + 4.2 } : { x: body.x, z: body.z, top: driving ? 5.4 : riding ? 4.1 : body.y + 4.2 });
-    onam.update(dt, sky.night);
-    sound.ambience({ wet: sky.wet, night: sky.night, speed: riding ? riding.speed : auto.speed, driving: (driving || !!riding) && playing });
+    const row = water.mode === 'race';
+    friends.update(dt, row ? { x: water.at.x - 5.6, z: water.at.z, top: 4.4 } : inside && playing ? { x: ROOM.x + home.walker.x, z: ROOM.z + home.walker.z, top: home.walker.y + 4.2 } : { x: body.x, z: body.z, top: driving ? 5.4 : lifted ? 6.4 : riding ? 4.1 : body.y + 4.2 });
+    share(dt);
+    onam.update(dt, sky.night); water.tick(dt);
+    sound.ambience({ wet: sky.wet, night: sky.night, speed: riding ? riding.speed : auto.speed, driving: (driving || lifted || !!riding) && playing });
   }
 
   function update(dt, time) {
@@ -556,6 +606,7 @@ function start() {
       hero.root.visible = false;
       return;
     }
+    if (water.mode) return water.update(dt);
     if (crafting) {
       hero.root.visible = true; hero.root.position.set(body.x, 0, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt);
       return onam.aim(camera);
@@ -563,7 +614,7 @@ function start() {
     if (!playing) {
       hero.root.visible = !model;
       if (riding) facing = settled().heading;
-      else if (!driving) { hero.root.position.set(body.x, body.y, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt); }
+      else if (!driving && !lifted) { hero.root.position.set(body.x, body.y, body.z); hero.root.rotation.y = heading; hero.animate(0, true, dt); }
       return menuView(dt, time);
     }
     const look = input.look(), d = input.direction(), amount = playing ? Math.min(1, Math.hypot(d.x, d.y)) : 0;
@@ -571,15 +622,15 @@ function start() {
     yaw -= look.x; pitch = T.MathUtils.clamp(pitch + look.y, -.15, 1.25);
     distance = T.MathUtils.clamp(distance * look.zoom, 4, 16);
     // With a thumb on the arrows, the camera turns to follow.
-    if (!driving && input.pads.size && time - lookedAt > .6) yaw -= d.x * 1.3 * dt;
+    if (!driving && !lifted && input.pads.size && time - lookedAt > .6) yaw -= d.x * 1.3 * dt;
 
     if (playing && input.take('use')) use();
     if (inside) { if (!talking) missions.update(dt, body.x, body.z); indoors(dt, d, amount); if (time - hudAt > .1) { hudAt = time; hud(); } return; }
     if (riding) { aboard(); if (!talking) missions.update(dt, body.x, body.z); if (time - hudAt > .1) { hudAt = time; hud(); } return; }
     if (input.take('horn') && driving) sound.horn();
-    if (driving) {
-      auto.drive(input.drive(), dt);
-      if (auto.jammed > 2.5) { auto.toRoad(job.path); toast(t('ui.back')); }
+    if (driving || lifted) {
+      if (driving) auto.drive(input.drive(), dt);
+      if (driving && auto.jammed > 2.5) { auto.toRoad(job.path); toast(t('ui.back')); }
       body.x = auto.x; body.z = auto.z; body.y = viewY = 0;
       // Swing behind the auto, unless the player is looking around.
       const behind = auto.heading - Math.PI - yaw;
@@ -587,16 +638,18 @@ function start() {
     } else walk(d, amount, dt);
     if (playing) { job.update(dt, driving); if (!talking) missions.update(dt, body.x, body.z); }
 
-    const reach = distance + (driving ? 5.5 : 0);
-    from.set(body.x, viewY + (driving ? 4.2 : 2.9), body.z);
+    const reach = distance + (driving || lifted ? 5.5 : 0);
+    from.set(body.x, viewY + (driving || lifted ? 4.2 : 2.9), body.z);
     to.set(from.x + Math.sin(yaw) * Math.cos(pitch) * reach, Math.max(.5, from.y + Math.sin(pitch) * reach), from.z + Math.cos(yaw) * Math.cos(pitch) * reach);
     const clear = Math.max(1.2, clearPath(solids, from, to) * reach);
     shown = clear < shown ? clear : shown + (clear - shown) * Math.min(1, dt * 5);
     point();
     camera.position.copy(from).lerp(to, shown / reach);
     camera.lookAt(from);
-    hero.root.visible = driving || shown > 1.6;
+    hero.root.visible = driving || lifted || shown > 1.6;
 
+    // Crossing the gate of Alappuzha.
+    if (body.z > GATE !== south) { south = !south; if (south && playing) toast(t('ui.welcome')); }
     if (playing) for (const p of PLACES) if (!found.has(p) && Math.hypot(body.x - p.x, body.z - p.z) < p.r) {
       found.add(p);
       keep(); missions.count('places');
@@ -668,7 +721,7 @@ function start() {
     document.addEventListener('fullscreenchange', words);
   }
   window.gameReady = true;
-  if (new URLSearchParams(location.search).has('debug')) window.game = { friends, onam, home, indoors: () => inside, riding: () => riding, buying: () => buying, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
+  if (new URLSearchParams(location.search).has('debug')) window.game = { water, pilot: () => pilot, lifted: () => lifted, friends, onam, home, indoors: () => inside, riding: () => riding, buying: () => buying, openMenu, sky, buses, people, missions, talk, endTalk, earn, near, shop, kada, startShift, leaveShop, auto, job, data, use, body, input, renderer, camera, found, solids, view: () => ({ yaw, pitch, distance, shown, scale, speed }), face: v => { yaw = v; }, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000); renderer.render(scene, camera); } };
 }
 
 // The village signs are painted once, so the Malayalam font has to be here first. Slow connections go ahead without it.

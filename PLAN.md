@@ -59,8 +59,8 @@ One small, polished village, and nothing outside it.
 | Buildings | 14 traditional Kerala houses (tiled roof, carved gable, pillared veranda, tulsi plant), a school, 6 shops and 3 malls; only the chaya kada can be used at first |
 | Jobs | Auto driver and chaya kada |
 | Vehicles | Auto and bicycle; buses drive by themselves |
-| People | About 10 villagers |
-| Missions | 10 short missions |
+| People | 12 villagers |
+| Missions | 12 short missions |
 | Weather | Sun, rain, day and night |
 | Language | English and Malayalam |
 | Devices | Computer and phone |
@@ -127,7 +127,7 @@ js/net/               Rooms and player syncing
 js/storage.js         Save and load (export comes later)
 js/game/autojob.js    Auto job, with its fares and times at the top
 js/game/teashop.js    Chaya kada rules, with its prices and times at the top
-js/game/missions.js   The ten villagers and missions, with their places and rewards
+js/game/missions.js   The villagers and missions, with their places and rewards
 js/lang/en.js         All the English text
 js/lang/ml.js         All the Malayalam text
 lib/                  Any libraries or fonts we decide to host ourselves
@@ -144,12 +144,13 @@ Each phase ends with something you can play on GitHub Pages, and is tested on a 
 | 1. Walk in the village (built) | Road, houses, palms, paddy fields, character, camera, keyboard and touch controls | You can explore the village on a computer and a phone |
 | 2. Auto driver (built) | Driving, passengers, route, timer, coins, saving | You can finish trips, and your coins survive a reload |
 | 3. Chaya kada (built) | Orders, making tea, serving, customer patience | You can run a full shift |
-| 4. Living village (built) | Villagers, missions, levels, buses, weather, day and night, sound, spoken words | All 10 missions can be finished |
+| 4. Living village (built) | Villagers, missions, levels, buses, weather, day and night, sound, spoken words | All missions can be finished |
 | 5. Home, avatar and language (built) | Home screen, avatar choices, Malayalam | The whole game can be played in either language |
 | 6. Friends (built) | Room codes, other players, picked or typed names, ready-made messages | Two people on different networks can play together (still to be tried on two real phones) |
 | 7. Onam (built) | Pookalam contest, open all year, against the computer or friends | Two teams can finish a contest |
 | Extras (built) | House insides with a fridge, recorded Malayalam voices, exit button that resets the game | Every house can be entered and left; a fluent speaker still needs to check the voices |
 | Extras 2 (built) | Typed chat in green popups, names for invited friends, scores and levels, bus rides with five stops, 12 things to buy at the malls, an arrow to the next task, faster drawing and loading | Two players can chat, ride and see each other's scores (still to be tried on two real phones) |
+| Extras 3 (built) | One shared auto in a room (the first person drives, two friends can ride and only get out), Alappuzha south of the village with a snake boat race (up to 8 friends in a room race each other) and fishing, two more villagers and missions | Three friends can share the auto, and both new missions can be finished (still to be tried on real phones) |
 | 8. More to do | Farming, houses to buy and decorate, then a second region | Decided after people have played phases 1 to 7 |
 
 The first release is phases 1 to 5. Phases 1 and 2 matter most: if walking and driving feel good, the rest is worth building.

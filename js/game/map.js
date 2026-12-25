@@ -1,3 +1,5 @@
+import { PIERS } from '../world/alappuzha.js';
+import { SHORE } from '../world/bounds.js';
 import { ONAM } from '../world/onam-ground.js';
 import { LANES } from '../world/roads.js';
 import { HOUSES, MALLS, PADDIES, POND, SHOPS, TEMPLES } from '../world/village.js';
@@ -14,6 +16,7 @@ export class MiniMap {
     q.fillStyle = '#74b851'; q.fillRect(0, 0, size, size);
     q.translate(size / 2, size / 2); q.scale(SCALE, SCALE); q.translate(-x, -z);
     const rect = (c, [a, b, w, d]) => { q.fillStyle = c; q.fillRect(a - w / 2, b - d / 2, w, d); };
+    rect('#3f9fae', [22, SHORE + 32, 600, 64]); PIERS.forEach(([a, end, w]) => rect('#9a6b42', [a, (end + 80) / 2, w * 2, end - 80]));
     PADDIES.forEach(r => rect('#b5dc56', r)); rect('#3f9fae', POND); LANES.forEach(r => rect('#5c6063', r));
     HOUSES.forEach(([a, b]) => rect('#b5482e', [a, b, 9, 10])); SHOPS.forEach(([a, b], i) => rect('#f4c430', i < 3 ? [a, b, 7, 8] : [a, b, 8, 7])); MALLS.forEach(([a, b]) => rect('#e86fa0', [a, b, 11, 13])); rect('#24507d', [68, -14, 9, 22]);
     TEMPLES.forEach(([a, b]) => rect('#fff3c4', [a, b, 10, 10]));

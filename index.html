@@ -29,6 +29,9 @@
 <!-- Fetches every file at once instead of one after another. List new js files here. -->
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin integrity="sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk">
 <link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/world/alappuzha.js">
+<link rel="modulepreload" href="js/game/backwater.js">
+<link rel="modulepreload" href="js/game/backwater-view.js">
 <link rel="modulepreload" href="js/engine/input.js">
 <link rel="modulepreload" href="js/engine/physics.js">
 <link rel="modulepreload" href="js/engine/sound.js">
@@ -67,7 +70,7 @@
 
 <div id="hud" hidden>
   <div id="purse" class="panel"><b id="coins">200</b> <span data-t="ui.coins"></span></div>
-  <button id="level" class="panel" data-label="ui.levelLabel"><span><span data-t="ui.level"></span> <b id="lv">1</b></span><span id="xp"><i></i></span><span><span data-t="ui.missions"></span> <b id="count">0/10</b></span></button>
+  <button id="level" class="panel" data-label="ui.levelLabel"><span><span data-t="ui.level"></span> <b id="lv">1</b></span><span id="xp"><i></i></span><span><span data-t="ui.missions"></span> <b id="count">0/12</b></span></button>
   <div id="sky" class="panel"></div>
   <button id="menu" class="panel" data-t="ui.menu"></button>
   <canvas id="map" data-label="ui.map"></canvas>
@@ -98,6 +101,10 @@
     <button id="o-quit" data-t="tea.stop"></button>
     <div id="o-wait"><ul id="o-teams"></ul><button id="o-go" data-t="onam.go"></button></div>
     <div id="o-bar"><p><span id="o-name"></span></p><div><div id="o-flowers" role="group" data-label="onam.pick"></div><button id="o-place" data-t="onam.place"></button></div></div>
+  </div>
+  <div id="sport" hidden>
+    <button id="s-quit"></button>
+    <div id="s-box"><div class="panel" role="status"><b id="s-title"></b><span id="s-note"></span><span id="s-rank"></span></div><div id="s-beat"><i></i><u></u><em id="s-mark"></em></div><button id="s-go"></button></div>
   </div>
   <button id="say" class="panel" hidden data-t="friend.chat"></button>
   <div id="side"><ol id="board" class="panel" data-label="friend.scores" hidden></ol><div id="chat" role="log" data-label="friend.chatLabel"></div></div>

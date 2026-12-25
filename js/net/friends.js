@@ -1,7 +1,8 @@
 // Shows friends in the village, and runs the Friends screen, the messages and the scores.
 import * as T from 'three';
 import { t } from '../lang/index.js';
-import { autoModel } from '../player/auto.js';
+import { sitBack } from '../player/auto.js';
+import { LEVEL } from '../world/alappuzha.js';
 import { Character } from '../player/character.js';
 import { ITEMS } from '../game/items.js';
 import { levelOf } from '../game/missions.js';
@@ -26,10 +27,10 @@ function card(text, bg, fg, height) {
 const scrap = s => { if (s) { s.removeFromParent(); s.material.map.dispose(); s.material.dispose(); } };
 
 export class Friends {
-  // host: { scene, data, keep(), play(), toast(text), state(), world(), setWorld(w), contest(all), onam(), sound, say(text, who, line), seat(x, z, id), aboard() }
+  // host: { scene, data, keep(), play(), toast(text), state(), world(), setWorld(w), contest(all), race(all), onam(), sound, say(text, who, line), seat(x, z, id), aboard(), auto, boat(id), water, driving(), lifted() }
   constructor(host) {
     this.host = host; this.shown = new Map(); this.mine = null;
-    this.room = new Room({ me: () => ({ name: host.data.friend, look: host.data.look, score: host.data.xp }), state: host.state, world: host.world, contest: host.contest }, (type, d) => this.event(type, d));
+    this.room = new Room({ me: () => ({ name: host.data.friend, look: host.data.look, score: host.data.xp }), state: host.state, world: host.world, contest: host.contest, race: host.race }, (type, d) => this.event(type, d));
     const room = this.room;
     $('f-name-new').addEventListener('click', () => { const old = String(host.data.friend); do host.data.friend = randomName(); while (String(host.data.friend) === old); $('f-own').value = ''; this.note = ''; host.keep(); this.paint(); });
     // A typed name also counts if the player goes straight on without pressing Save.
@@ -116,15 +117,17 @@ export class Friends {
 
   event(type, d) {
     const { host } = this;
-    if (type === 'open') { host.onam().roomChanged(); this.note = this.room.hosting ? 'ready' : 'joined'; $('say').hidden = false; if (this.going) { this.going = false; host.play(); } }
+    if (type === 'open') { host.onam().roomChanged(); host.water.roomChanged(); this.note = this.room.hosting ? 'ready' : 'joined'; $('say').hidden = false; if (this.going) { this.going = false; host.play(); } }
     if (type === 'failed' || type === 'closed') { this.going = false; this.clear(); this.note = d; if (type === 'closed') host.toast(t(`friend.notes.${d}`)); }
     if (type === 'joined') { host.toast(t('friend.came', { name: nameOf(d) })); host.sound.board(); }
-    if (type === 'left') { if (this.room.hosting) host.onam().hear(d.id, 'leave'); this.take(d.id); host.toast(t('friend.went', { name: nameOf(d) })); }
+    if (type === 'left') { if (this.room.hosting) { host.onam().hear(d.id, 'leave'); host.water.hear(d.id, 'leave'); } this.take(d.id); host.toast(t('friend.went', { name: nameOf(d) })); }
     if (type === 'renamed') { if (d) { const f = this.shown.get(d.id); if (f) { scrap(f.tag); f.tag = null; } } else host.toast(t('friend.named', { name: nameOf({ name: this.room.name, no: this.room.no }) })); }
     if (type === 'scores') { this.board(); if (!$('friends').hidden && this.naming == null) this.paint(); return; }
     if (type === 'look') this.take(d.id); // Drawn again with the new look on the next frame.
     if (type === 'contest') { host.onam().follow(d); return; }
     if (type === 'act') { host.onam().hear(d.id, d.a); return; }
+    if (type === 'race') { host.water.follow(d); return; }
+    if (type === 'row') { host.water.hear(d.id, d.a); return; }
     if (type === 'world') { host.setWorld(d); return; }
     if (type === 'said') {
       const text = d.text ?? t(`friend.phrases.${d.phrase}`), who = nameOf(d.player);
@@ -156,14 +159,19 @@ export class Friends {
   }
 
   // Drawing.
-  take(id) { const f = this.shown.get(id); if (!f) return; f.body.remove(); f.auto?.removeFromParent(); scrap(f.tag); scrap(f.said?.card); this.shown.delete(id); }
-  clear() { this.host.onam().roomChanged(); for (const id of [...this.shown.keys()]) this.take(id); scrap(this.mine?.card); this.mine = null; this.room.no = undefined; $('say').hidden = $('board').hidden = true; $('chat').replaceChildren(); this.naming = null; this.menu(false); }
+  take(id) { const f = this.shown.get(id); if (!f) return; f.body.remove(); f.boat?.removeFromParent(); scrap(f.tag); scrap(f.said?.card); this.shown.delete(id); }
+  // The room shares one auto. The first person in it drives, and anyone who gets in after that sits on the back seat.
+  // If two start at the same moment, the one who came to the room first keeps it.
+  get pilot() { let best = null; for (const p of this.room.players.values()) if (p.state?.[5] === MODES.drive && (!best || p.id < best.id)) best = p; return best; }
+  get back() { return [...this.room.players.values()].filter(p => p.state?.[5] === MODES.back).map(p => p.id).concat(this.host.lifted() ? this.room.id ?? 0 : []).sort((a, b) => a - b); }
+  clear() { this.host.onam().roomChanged(); this.host.water.roomChanged(); for (const id of [...this.shown.keys()]) this.take(id); scrap(this.mine?.card); this.mine = null; this.room.no = undefined; $('say').hidden = $('board').hidden = true; $('chat').replaceChildren(); this.naming = null; this.menu(false); }
   relabel() { for (const f of this.shown.values()) { scrap(f.tag); f.tag = null; } this.paint(); }
   update(dt, me) {
-    const { scene } = this.host;
+    const { scene, auto } = this.host, pilot = this.pilot, back = this.back;
     for (const p of this.room.players.values()) {
       if (!p.state) continue;
-      let f = this.shown.get(p.id); const [x, y, z, heading, speed, mode] = p.state;
+      let f = this.shown.get(p.id), [x, y, z, heading, speed, mode] = p.state; const seatNo = back.indexOf(p.id);
+      if (mode === MODES.drive && (p !== pilot || this.host.driving() && this.room.id < p.id)) mode = MODES.walk; // Will step out in a moment.
       if (!f) { f = { body: new Character(wear(p.look)), x, y, z, heading, speed: 0, mode: -1 }; scene.add(f.body.root); this.shown.set(p.id, f); }
       const level = levelOf(p.score); if (!f.tag || f.level !== level) { scrap(f.tag); f.level = level; f.tag = card(`${nameOf(p)}  ${t('friend.lv', { n: level })}`, '#12352be0', '#fff', .62); scene.add(f.tag); }
       const k = Math.min(1, dt * 9), far = Math.hypot(x - f.x, z - f.z) > 10;
@@ -171,13 +179,17 @@ export class Friends {
       f.x += (x - f.x) * k; f.y += (y - f.y) * k; f.z += (z - f.z) * k; f.heading += Math.atan2(Math.sin(heading - f.heading), Math.cos(heading - f.heading)) * k; f.speed += (speed - f.speed) * k;
       if (mode !== f.mode) {
         f.mode = mode; const r = f.body.root;
-        if (mode === MODES.ride) { f.auto?.removeFromParent(); scene.add(r); r.scale.setScalar(.8); f.body.sit(); }
-        else if (mode === MODES.drive) { f.auto ??= autoModel(); scene.add(f.auto); f.auto.add(r); r.scale.setScalar(.8); r.position.set(0, .72, .5); r.rotation.y = 0; f.body.sit(); }
-        else { f.auto?.removeFromParent(); scene.add(r); r.scale.setScalar(1); }
+        if (mode === MODES.ride) { scene.add(r); r.scale.setScalar(.8); f.body.sit(); }
+        else if (mode === MODES.drive) { auto.shell.add(r); r.scale.setScalar(.8); r.position.set(0, .72, .5); r.rotation.y = 0; f.body.sit(); }
+        else if (mode === MODES.back) { auto.shell.add(r); r.rotation.y = 0; f.body.sit(); if (this.host.driving()) { this.host.toast(t('ride.got', { name: nameOf(p) })); this.host.sound.board(); } }
+        else { scene.add(r); r.scale.setScalar(1); if (mode === MODES.row) { f.boat ??= this.host.boat(p.id); scene.add(f.boat); } }
+        if (mode !== MODES.row) f.boat?.removeFromParent();
       }
       const seat = mode === MODES.ride ? this.host.seat(x, z, p.id) : null; if (seat) Object.assign(f, seat);
-      const lift = seat ? (this.host.aboard() ? 4 : 6) : mode === MODES.drive ? 4.7 : (p.look.items.some(i => ITEMS[i].place === 'hand') ? 5 : 3.9) + f.y;
-      if (mode === MODES.drive) { f.auto.position.set(f.x, 0, f.z); f.auto.rotation.y = f.heading; }
+      const lift = seat ? (this.host.aboard() ? 4 : 6) : mode === MODES.drive ? 4.7 : mode === MODES.back ? 5.5 + seatNo * .75 : (p.look.items.some(i => ITEMS[i].place === 'hand') ? 5 : 3.9) + f.y;
+      if (mode === MODES.drive) { /* The auto itself is moved by the game. */ }
+      else if (mode === MODES.back) { f.x = auto.x; f.z = auto.z; sitBack(f.body, seatNo); }
+      else if (mode === MODES.row) { const now = performance.now() / 1000; f.boat.position.set(f.x, LEVEL + .28, f.z); f.boat.rotation.y = Math.PI / 2; f.boat.userData.oars.position.set(0, Math.max(0, Math.sin(now * 6.28)) * .4, Math.cos(now * 6.28) * .55); f.body.root.position.set(f.x - 5.6, LEVEL + .68, f.z); f.body.root.rotation.y = Math.PI / 2; f.body.animate(0, true, dt); }
       else if (seat) { f.body.root.position.set(f.x, f.y, f.z); f.body.root.rotation.y = f.heading; }
       else { f.body.root.position.set(f.x, f.y, f.z); f.body.root.rotation.y = f.heading; f.body.animate(Math.abs(f.speed), y < .8 || Math.abs(y - f.y) < .05, dt); }
       f.tag.position.set(f.x, lift, f.z);
@@ -187,5 +199,5 @@ export class Friends {
     if (this.mine) { this.mine.card.position.set(me.x, me.top, me.z); if ((this.mine.t -= dt) <= 0) { scrap(this.mine.card); this.mine = null; } }
   }
   // For the map, and so that buses stop for friends too.
-  where() { return [...this.shown.values()].map(f => ({ x: f.x, z: f.z, walking: f.mode !== MODES.drive, riding: f.mode === MODES.ride })); }
+  where() { return [...this.shown.values()].map(f => ({ x: f.x, z: f.z, walking: f.mode !== MODES.drive, riding: [MODES.ride, MODES.back, MODES.row].includes(f.mode) })); }
 }

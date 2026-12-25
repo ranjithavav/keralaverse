@@ -1,8 +1,8 @@
 // The road network, the stops on it, and the way from any point to a stop.
-const NODES = [[0, 46], [0, -42], [0, -98], [54, 46], [54, -42], [54, -98]];
-const EDGES = [[0, 1], [1, 2], [0, 3], [1, 4], [2, 5], [3, 4], [4, 5]];
+const NODES = [[0, 46], [0, -42], [0, -98], [54, 46], [54, -42], [54, -98], [0, 72]];
+const EDGES = [[0, 1], [1, 2], [0, 3], [1, 4], [2, 5], [3, 4], [4, 5], [0, 6]];
 export const LANES = [ // x, z, width, depth of every road drawn on the ground
-  [0, -28, 8, 300], [29, 46, 50, 7], [29, -42, 50, 7], [29, -98, 50, 7], [54, -26, 7, 151]
+  [0, -52, 8, 252], [29, 46, 50, 7], [29, -42, 50, 7], [29, -98, 50, 7], [54, -26, 7, 151]
 ];
 // The names people see are in js/lang. x, z is where the auto stops. px, pz is where the passenger waits.
 export const STOPS = [
@@ -11,7 +11,8 @@ export const STOPS = [
   { name: 'north', x: 0, z: -86, px: -5.4, pz: -86 }, { name: 'pond', x: 32, z: -42, px: 32, pz: -46.8 },
   { name: 'school', x: 54, z: -14, px: 59, pz: -14 }, { name: 'paddy', x: 54, z: 6, px: 48.2, pz: 6 },
   { name: 'south', x: 27, z: 46, px: 27, pz: 40.4 }, { name: 'east', x: 54, z: -72, px: 59, pz: -72 },
-  { name: 'shops', x: 36, z: -42, px: 36, pz: -37.2 }, { name: 'kaders', x: 0, z: -94, px: -5.4, pz: -94 }, { name: 'shoba', x: 54, z: 41, px: 58.6, pz: 42.4 }, { name: 'hilight', x: 54, z: -92, px: 59, pz: -92 }
+  { name: 'shops', x: 36, z: -42, px: 36, pz: -37.2 }, { name: 'kaders', x: 0, z: -94, px: -5.4, pz: -94 }, { name: 'shoba', x: 54, z: 41, px: 58.6, pz: 42.4 }, { name: 'hilight', x: 54, z: -92, px: 59, pz: -92 },
+  { name: 'alappuzha', x: 0, z: 70, px: -5.8, pz: 70 }
 ];
 
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

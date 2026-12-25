@@ -35,6 +35,10 @@ export class AutoJob {
   start() { if (this.state === 'off') this.call(); }
   // Leaving the auto cancels a pickup, but not a trip that has begun.
   leave() { if (this.state === 'pickup') { this.person.root.visible = false; this.clear(); } }
+  // A friend has taken the auto, so whoever was in it or waiting for it goes.
+  cancel() { if (this.state === 'off') return; this.person.root.visible = false; this.clear(); }
+  // Makes room on the back seat when friends ride too.
+  squeeze(n) { if (this.state !== 'ride') return; const r = this.person.root, low = this.person.robe; r.scale.setScalar(n ? .62 : .76); r.position.set(n ? -.74 : -.45, n ? (low ? .75 : 1.1) : low ? .55 : .95, -1.3); }
   clear() { this.state = 'off'; this.path = null; this.beacon.visible = false; this.arrows.count = 0; }
 
   call() {

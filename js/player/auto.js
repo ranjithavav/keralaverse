@@ -81,6 +81,10 @@ export class Auto {
       if (into > 0) { this.bump = Math.max(this.bump, into * Math.abs(this.speed)); this.speed *= 1 - into; }
     }
   }
+  // Where a friend is driving it.
+  follow(x, z, heading, speed, dt) { Object.assign(this, { x, z, heading, speed, steer: 0 }); this.draw(dt); }
+  // Moves someone out of the parked auto, if it now stands where they were.
+  nudge(walker) { if (!this.parked.some(b => walker.x + .5 > b.min.x && walker.x - .5 < b.max.x && walker.z + .5 > b.min.z && walker.z - .5 < b.max.z && walker.y < b.max.y && b.min.y > -50)) return; const spot = this.exit(walker); if (spot) Object.assign(walker, spot); }
   draw(dt) {
     this.root.position.set(this.x, 0, this.z);
     this.root.rotation.y = this.heading;
@@ -100,13 +104,9 @@ export class Auto {
   }
 }
 
-// The whole auto as one still object, for showing friends' autos.
-export function autoModel() {
-  const g = new T.Group(), parts = model();
-  for (const [x, z, w] of WHEELS) wheel(parts, x, .5, z, .5, w);
-  g.add(bake(parts));
-  return g;
-}
+// Someone on the back seat. There is room for two friends beside the passenger.
+export const BACK = 2;
+export function sitBack(body, seat) { body.root.scale.setScalar(.62); body.root.rotation.y = 0; body.root.position.set(seat ? 0 : .74, body.robe ? .75 : 1.1, -1.3); }
 function model() {
   const g = new T.Group(), b = 0x20242a, y = 0xf5bd1f;
   box(g, 0, .75, -.4, 2.6, .3, 4.2, b); box(g, 0, 1.4, -2.35, 2.6, 1.5, .4, b); box(g, 0, 2.75, -2.4, 2.6, 1.3, .16, y); box(g, 0, 2.8, -2.5, 1.5, .62, .06, 0x9fd0dc);

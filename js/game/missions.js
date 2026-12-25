@@ -1,4 +1,4 @@
-// Who lives in the village, and the ten missions. No graphics here. What people say is in js/lang.
+// Who lives in the village, and the missions. No graphics here. What people say is in js/lang.
 import { t } from '../lang/index.js';
 
 export const VILLAGERS = {
@@ -11,7 +11,9 @@ export const VILLAGERS = {
   sarasu: { look: { shirt: 0x3a8f5a, sari: 0xe0a526, skin: 0x8f5a38 }, x: -7.9, y: .3, z: -49.6, turn: 1.4 },
   ammini: { look: { shirt: 0x2d8a74, sari: 0xf8efd8, skin: 0xd19a6b }, x: 7.4, y: .3, z: -54, turn: -1.3 },
   vasu: { look: { shirt: 0x2f7fb8, mundu: true, skin: 0x7a4a2c }, x: 27, z: -49.3, turn: 2.9 },
-  paru: { look: { shirt: 0xfafafa, sari: 0xf8efd8, skin: 0xb87a50 }, x: -6.8, z: -79.5, turn: 1.4 }
+  paru: { look: { shirt: 0xfafafa, sari: 0xf8efd8, skin: 0xb87a50 }, x: -6.8, z: -79.5, turn: 1.4 },
+  thoma: { look: { shirt: 0xfafafa, mundu: true, skin: 0x8f5a38, extra: 'thorthu' }, x: -7.4, z: 77.6, turn: 2.6 },
+  mariamma: { look: { shirt: 0x2f7fb8, sari: 0xf0d27a, skin: 0xb87a50 }, x: 11, z: 77.6, turn: 3.4 }
 };
 
 // Kinds: count (do something n times), meet (talk to people), collect (pick things up).
@@ -25,7 +27,9 @@ export const MISSIONS = [
   { id: 'lunch', from: 'sarasu', kind: 'meet', who: ['leela'], coins: 70, seconds: 25, level: 2 },
   { id: 'jasmine', from: 'ammini', kind: 'collect', item: 'flower', coins: 50, spots: [[6.4, -39], [27.5, -37], [22, -50], [6.6, -62], [18, -75], [46, -46.5]] },
   { id: 'tour', from: 'vasu', kind: 'count', event: 'places', n: 6, coins: 50 },
-  { id: 'lamps', from: 'paru', kind: 'collect', item: 'lamp', coins: 80, level: 2, spots: [[-6.4, 31], [6.4, 30], [-6.4, -24.5], [6.6, -36.5], [-6.4, -71], [6.6, -80]] }
+  { id: 'lamps', from: 'paru', kind: 'collect', item: 'lamp', coins: 80, level: 2, spots: [[-6.4, 31], [6.4, 30], [-6.4, -24.5], [6.6, -36.5], [-6.4, -71], [6.6, -80]] },
+  { id: 'race', from: 'thoma', kind: 'count', event: 'race', n: 1, coins: 80, at: [-10, 87.6] },
+  { id: 'fish', from: 'mariamma', kind: 'count', event: 'fish', n: 3, coins: 60, at: [14, 90.6] }
 ];
 const byId = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
 
