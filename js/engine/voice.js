@@ -1,4 +1,4 @@
-// Voices. Every line is a sound file in voice/en or voice/ml, made with a computer voice, so it sounds the same on every phone.
+// Voices. Every line is a sound file in voice/en or voice/ml, so it sounds the same on every phone.
 // If a file cannot be loaded, the phone or computer reads the words aloud when it has a voice of its own for the language.
 // Otherwise the person speaks in a made-up cartoon voice that follows the length and vowels of the words.
 import { audio } from './sound.js';
