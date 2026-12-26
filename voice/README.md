@@ -2,12 +2,15 @@
 
 ## Malayalam
 
-The files in `ml/` were made with [Piper](https://github.com/OHF-Voice/piper1-gpl), using the
+The 17 villagers' voices, in the folders with their names (`ml/raman/` and so on), were supplied by the owner of this
+project. Only their volume was changed. The licence below does not cover them.
+
+The passengers and friends, in `ml/w1`, `ml/w2`, `ml/m1` and `ml/m2`, were made with [Piper](https://github.com/OHF-Voice/piper1-gpl), using the
 [ml_IN google medium](https://huggingface.co/rhasspy/piper-voices/tree/main/ml/ml_IN/google/medium) voice.
 It was trained on Google's [Malayalam multi-speaker speech data](https://openslr.org/63/).
 The speed, volume and, for a few people, the pitch were changed.
 
-These sound files are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+These passenger and friend files are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## English
 
