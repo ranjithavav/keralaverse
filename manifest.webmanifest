@@ -1,0 +1,17 @@
+{
+  "id": "/keralaverse/",
+  "name": "KeralaVerse",
+  "short_name": "KeralaVerse",
+  "description": "A free 3D game set in a Kerala village. Drive an auto, serve chaya, swim, visit Thrissur Pooram and play with friends.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#9bd8ee",
+  "theme_color": "#12352b",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
